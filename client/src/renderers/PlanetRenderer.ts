@@ -1,28 +1,36 @@
+//modules
 import * as BABYLON
 from "@babylonjs/core";
-
-import {
-    WorldPosition,
-    Logger
-}
-from "@archipeligo/shared";
-
-import type {
-    Planet,
-    Region
-}
-from "@archipeligo/shared";
-
-import type {
-    RenderMode
-}
-from "./RenderMode.js";
 
 import {
     createNoise3D
 }
 from "simplex-noise";
 
+//shared
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
+import type {
+    Region,
+    PlanetGenerationResult
+}
+from "@archipeligo/shared";
+
+//local
+import type {
+    RenderMode
+}
+from "./RenderMode.js";
+
+import {
+    RegionInfoPanel
+}
+from "../ui/RegionInfoPanel.js";
+
+//start
 type Color =
     [
         number,
@@ -42,7 +50,7 @@ export class PlanetRenderer {
 
     public static render(
         scene: BABYLON.Scene,
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         renderMode: RenderMode,
         onRegionSelected?:
             (
@@ -50,8 +58,11 @@ export class PlanetRenderer {
             ) => void
     ): void {
 
+        const {
+            mesh
+        } = planetData;
         
-        const mesh =
+        const renderMesh =
             new BABYLON.Mesh(
                 "planet",
                 scene
@@ -61,10 +72,10 @@ export class PlanetRenderer {
             new BABYLON.VertexData();
 
         vertexData.positions =
-            planet.mesh.vertices;
+            mesh.vertices;
 
         vertexData.indices =
-            planet.mesh.indices;
+            mesh.indices;
 
         const normals:
             number[] =
@@ -84,12 +95,12 @@ export class PlanetRenderer {
 
         vertexData.colors =
             this.buildColors(
-                planet,
+                planetData,
                 renderMode
             );
 
         vertexData.applyToMesh(
-            mesh
+            renderMesh
         );
 
         if (
@@ -100,8 +111,8 @@ export class PlanetRenderer {
 
             this.enableRegionPicking(
                 scene,
-                mesh,
-                planet,
+                renderMesh,
+                planetData,
                 onRegionSelected
             );
         }
@@ -125,7 +136,7 @@ export class PlanetRenderer {
         material.backFaceCulling =
             false;
 
-        mesh.material =
+        renderMesh.material =
             material;
 
         if (
@@ -135,17 +146,21 @@ export class PlanetRenderer {
 
             this.renderCloudShell(
                 scene,
-                planet,
-                mesh
+                planetData,
+                renderMesh
             );
         }
     }
 
     private static renderCloudShell(
         scene: BABYLON.Scene,
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         parent: BABYLON.Mesh
     ): void {
+
+        const {
+            mesh
+        } = planetData;
 
         const cloudMesh =
             new BABYLON.Mesh(
@@ -158,7 +173,7 @@ export class PlanetRenderer {
 
         const positions =
             [
-                ...planet.mesh.vertices
+                ...mesh.vertices
             ];
 
         const scale =
@@ -187,7 +202,7 @@ export class PlanetRenderer {
             positions;
 
         vertexData.indices =
-            planet.mesh.indices;
+            mesh.indices;
 
         const normals:
             number[] =
@@ -197,7 +212,7 @@ export class PlanetRenderer {
 
             positions,
 
-            planet.mesh.indices,
+            mesh.indices,
 
             normals
         );
@@ -207,7 +222,7 @@ export class PlanetRenderer {
 
         vertexData.colors =
             this.buildCloudColors(
-                planet
+                planetData
             );
 
         vertexData.applyToMesh(
@@ -240,9 +255,14 @@ export class PlanetRenderer {
     }
 
     private static buildColors(
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         renderMode: RenderMode
     ): number[] {
+
+        const {
+            mesh,
+            regions
+        } = planetData;
 
         const colors:
             number[] =
@@ -250,18 +270,18 @@ export class PlanetRenderer {
 
         const regionLookup =
             this.buildRegionLookup(
-                planet
+                regions
             );
 
         for (
             let cellId = 0;
             cellId <
-                planet.mesh.cells.length;
+                mesh.cells.length;
             cellId++
         ) {
 
             const cell =
-                planet.mesh.cells[
+                mesh.cells[
                     cellId
                 ];
 
@@ -293,7 +313,7 @@ export class PlanetRenderer {
 
                 const blendedVolcanism =
                     this.blendedVolcanism(
-                        planet,
+                        planetData,
                         cellId,
                         regionLookup
                     );
@@ -340,13 +360,17 @@ export class PlanetRenderer {
     }
 
     private static blendedStorminess(
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         cellId: number,
         regionLookup: Map<
             string,
             Region
         >
     ): number {
+
+        const {
+            mesh
+        } = planetData;
 
         const visited =
             new Set<number>();
@@ -376,7 +400,7 @@ export class PlanetRenderer {
                 );
 
                 const cell =
-                    planet.mesh.cells[
+                    mesh.cells[
                         id
                     ];
 
@@ -426,7 +450,7 @@ export class PlanetRenderer {
         ) {
 
             const neighbourId =
-                planet.mesh.neighbors[
+                mesh.neighbors[
                     offset + i
                 ];
 
@@ -464,7 +488,7 @@ export class PlanetRenderer {
             ) {
 
                 const ring2Id =
-                    planet.mesh.neighbors[
+                    mesh.neighbors[
                         ring1Offset + i
                     ];
 
@@ -488,13 +512,17 @@ export class PlanetRenderer {
     }
 
     private static blendedVolcanism(
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         cellId: number,
         regionLookup: Map<
             string,
             Region
         >
     ): number {
+
+        const {
+            mesh
+        } = planetData;
 
         const visited =
             new Set<number>();
@@ -524,7 +552,7 @@ export class PlanetRenderer {
                 );
 
                 const cell =
-                    planet.mesh.cells[
+                    mesh.cells[
                         id
                     ];
 
@@ -574,7 +602,7 @@ export class PlanetRenderer {
         ) {
 
             const neighbourId =
-                planet.mesh.neighbors[
+                mesh.neighbors[
                     offset + i
                 ];
 
@@ -612,7 +640,7 @@ export class PlanetRenderer {
             ) {
 
                 const ring2Id =
-                    planet.mesh.neighbors[
+                    mesh.neighbors[
                         ring1Offset + i
                     ];
 
@@ -667,8 +695,13 @@ export class PlanetRenderer {
     }
 
     private static buildCloudColors(
-        planet: Planet
+        planetData: PlanetGenerationResult
     ): number[] {
+
+        const {
+            mesh,
+            regions
+        } = planetData;
 
         const colors:
             number[] =
@@ -676,11 +709,11 @@ export class PlanetRenderer {
 
         const regionLookup =
             this.buildRegionLookup(
-                planet
+                regions
             );
 
         const positions =
-            planet.mesh.vertices;
+            mesh.vertices;
 
         let minDensity =
             Infinity;
@@ -690,12 +723,12 @@ export class PlanetRenderer {
 
         for (
             let index = 0;
-            index < planet.mesh.cells.length;
+            index < mesh.cells.length;
             index++
         ) {
 
             const cell =
-                planet.mesh.cells[
+                mesh.cells[
                     index
                 ];
 
@@ -720,7 +753,7 @@ export class PlanetRenderer {
 
             const storminess =
                 this.blendedStorminess(
-                    planet,
+                    planetData,
                     index,
                     regionLookup
                 );
@@ -798,8 +831,13 @@ export class PlanetRenderer {
     }
 
     private static buildCloudCoverage(
-        planet: Planet
+        planetData: PlanetGenerationResult
     ): number[] {
+
+        const {
+            mesh,
+            regions
+        } = planetData;
 
         const coverage:
             number[] =
@@ -807,20 +845,20 @@ export class PlanetRenderer {
 
         const regionLookup =
             this.buildRegionLookup(
-                planet
+                regions
             );
 
         const positions =
-            planet.mesh.vertices;
+            mesh.vertices;
 
         for (
             let index = 0;
-            index < planet.mesh.cells.length;
+            index < mesh.cells.length;
             index++
         ) {
 
             const cell =
-                planet.mesh.cells[
+                mesh.cells[
                     index
                 ];
 
@@ -842,7 +880,7 @@ export class PlanetRenderer {
 
             const storminess =
                 this.blendedStorminess(
-                    planet,
+                    planetData,
                     index,
                     regionLookup
                 );
@@ -893,7 +931,7 @@ export class PlanetRenderer {
     }
 
     private static buildRegionLookup(
-        planet: Planet
+        regions: Region[]
     ): Map<
         string,
         Region
@@ -907,7 +945,7 @@ export class PlanetRenderer {
 
         for (
             const region
-            of planet.regions
+            of regions
         ) {
 
             result.set(
@@ -1282,12 +1320,12 @@ export class PlanetRenderer {
 
     private static refreshColors(
         mesh: BABYLON.Mesh,
-        planet: Planet
+        planetData: PlanetGenerationResult
     ): void {
 
         const colors =
             this.buildColors(
-                planet,
+                planetData,
                 "regions"
             );
 
@@ -1299,13 +1337,18 @@ export class PlanetRenderer {
 
     private static enableRegionPicking(
         scene: BABYLON.Scene,
-        mesh: BABYLON.Mesh,
-        planet: Planet,
+        renderMesh: BABYLON.Mesh,
+        planetData: PlanetGenerationResult,
         onRegionSelected:
             (
                 region: Region
             ) => void
     ): void {
+
+        const {
+            mesh,
+            regions
+        } = planetData;
 
         scene.onPointerObservable.add(
             pointerInfo => {
@@ -1326,7 +1369,7 @@ export class PlanetRenderer {
 
                 if (
                     !pick?.hit ||
-                    pick.pickedMesh !== mesh
+                    pick.pickedMesh !== renderMesh
                 ) {
 
                     return;
@@ -1356,20 +1399,21 @@ export class PlanetRenderer {
                     faceId * 3;
 
                 const cellId =
-                    planet.mesh.indices[
+                    mesh.indices[
                         indexOffset
                     ];
 
                 const cell =
-                    planet.mesh.cells[
+                    mesh.cells[
                         cellId
                     ];
 
                 const region =
-                    planet.regions.find(
-                        r =>
-                            r.id ===
-                            cell.regionId
+                    regions.find(
+                        (
+                            r: Region
+                        ) =>
+                            r.id === cell.regionId
                     );
 
                 if (
@@ -1387,8 +1431,8 @@ export class PlanetRenderer {
                     region.id;
 
                 this.refreshColors(
-                        mesh,
-                        planet
+                        renderMesh,
+                        planetData
                     );
 
                 onRegionSelected(

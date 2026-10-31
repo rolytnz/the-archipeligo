@@ -1,8 +1,17 @@
-import { GenerationContext }
-from "./GenerationContext.js";
+import type {
+    GenerationContext,
+    GenerationStage
+}
+from "@/world/pipeline/index.js";
 
-import { GenerationStage }
-from "./GenerationStage.js";
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
+//
+//start
+//
 
 export class GenerationPipeline {
 
@@ -29,7 +38,7 @@ export class GenerationPipeline {
             of this.stages
         ) {
 
-            console.log(
+            console.info(
                 `Running stage: ${stage.name}`
             );
 

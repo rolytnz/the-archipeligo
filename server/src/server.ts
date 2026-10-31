@@ -8,25 +8,40 @@ import fastifyStatic
 from "@fastify/static";
 
 import {
-    PlanetGenerator
+    PlanetGenerator,
 }
 from "./world/generators/PlanetGenerator.js";
 
 import {
-    PostgresPlanetRepository
+    PostgresPlanetRepository,
+    PostgresRegionRepository,
+    PostgresCellRepository,
+    PostgresPlanetMeshRepository,
+    PostgresGameRepository,
+    PostgresTravelRepository
 }
-from "./infrastructure/database/repositories/PostgresPlanetRepository.js";
+from "@/infrastructure/postgres/index.js";
 
 import {
     DatabaseFactory
 }
-from "./infrastructure/database/DatabaseFactory.js";
+from "./infrastructure/DatabaseFactory.js";
+
+import {
+    PlanetGenerationWorkerService
+}
+from "@/services/index.js";
 
 import {
     Logger,
-    LogLevel
+    LogLevel,
+    ProgressService
 }
 from "@archipeligo/shared";
+
+//
+//start
+//
 
 Logger.setLevel(
     LogLevel.Debug
@@ -65,9 +80,26 @@ const fastify =
 const planetGenerator =
     new PlanetGenerator();
 
-const repository =
+const planetRepository =
     new PostgresPlanetRepository();
 
+const regionRepository =
+    new PostgresRegionRepository();
+
+const cellRepository =
+    new PostgresCellRepository();
+
+const meshRepository =
+    new PostgresPlanetMeshRepository();
+
+const gameRepository =
+    new PostgresGameRepository();
+
+const travelRepository =
+    new PostgresTravelRepository();
+
+    const progressService =
+    new ProgressService()
 //
 // Generate + Save Planet
 //
@@ -81,38 +113,92 @@ fastify.get(
 
         try {
 
+            const progress =
+                progressService.create(
+                    "planet-generation",
+                    "planet",
+                    "Planet Generation"
+                );
+
             Logger.info(
                 "Generating planet..."
             );
 
-            const planet =
-                planetGenerator.generate(
-                    BigInt(
-                        Date.now()
-                    )
-                );
+            progress.update(
+                0,
+                "Starting"
+            );
+
+            const workerService =
+                new PlanetGenerationWorkerService();
+
+            const result =
+                await workerService
+                    .generatePlanet(
+                        BigInt(
+                            Date.now()
+                        ),
+                        (
+                            percent: number,
+                            phase: string
+                        ) => {
+
+                            progress.update(
+                                percent,
+                                phase
+                            );
+                        }
+                    );
 
             Logger.info(
-                "Planet generated.",
-                planet.id
+                `Planet generated. ${result.planet.id}`
             );
 
-            Logger.info(
-                "Saving planet..."
+            progress.update(
+                92,
+                "Saving Planet"
             );
 
-            await repository.save(
-                planet
+            await planetRepository.save(
+                result.planet
             );
 
-            Logger.info(
-                "Planet saved.",
-                planet.id
+            progress.update(
+                94,
+                "Saving Regions"
             );
+
+            await regionRepository.save(
+                result.planet.id,
+                result.regions
+            );
+
+            progress.update(
+                97,
+                "Saving Cells"
+            );
+
+            await cellRepository.save(
+                result.planet.id,
+                result.mesh.cells,
+                result.mesh.neighbors
+            );
+
+            progress.update(
+                99,
+                "Saving Mesh"
+            );
+
+            await meshRepository.save(
+                result.planet.id,
+                result.mesh
+            );
+
+            progress.complete();
 
             return JSON.parse(
                 JSON.stringify(
-                    planet,
+                    result,
                     (
                         _key,
                         value
@@ -174,7 +260,7 @@ fastify.get(
         try {
 
             const planets =
-                await repository.list();
+                await planetRepository.list();
 
             return serializeForJson(
                 planets
@@ -220,23 +306,12 @@ fastify.get(
                     id: string;
                 };
 
-            const result =
-                await repository.load({
+            const planet =
+    await planetRepository.load(
+        id
+    );
 
-                    planetId: id,
-
-                    metadata: true,
-
-                    regions: true,
-
-                    cells: true,
-
-                    mesh: true
-                });
-
-            if (
-                !result
-            ) {
+            if (!planet) {
 
                 return reply
                     .status(404)
@@ -246,6 +321,54 @@ fastify.get(
                             "Planet not found."
                     });
             }
+
+            const regions =
+                await regionRepository.loadAll(
+                    id
+                );
+
+            const mesh =
+                await meshRepository.load(
+                    id
+                );
+
+            const cells =
+                await cellRepository.loadAll(
+                    id
+                );
+
+            if (
+                mesh
+            ) {
+                mesh.cells =
+                    cells;
+            }
+
+            const result = {
+
+                planet,
+
+                regions,
+
+                mesh
+            };
+
+            Logger.info(
+                "Loaded planet",
+                {
+                    regions:
+                        regions.length,
+
+                    cells:
+                        mesh?.cells.length,
+
+                    vertices:
+                        mesh?.vertices.length,
+
+                    indices:
+                        mesh?.indices.length
+                }
+            )
 
             return serializeForJson(
                 result
@@ -286,6 +409,49 @@ fastify.get(
 
             status: "ok"
         };
+    }
+);
+
+//
+// Progress Bar
+//
+
+fastify.get(
+    "/api/progress/:operationId",
+    async (
+        request,
+        reply
+    ) => {
+
+        const {
+            operationId
+        } =
+            request.params as {
+
+                operationId:
+                    string;
+            };
+
+        const operation =
+            progressService.get(
+                operationId
+            );
+
+        if (
+            !operation
+        ) {
+
+            return reply
+                .status(404)
+                .send({
+
+                    message:
+                        "Progress operation not found."
+                });
+        }
+
+        return operation
+            .getState();
     }
 );
 

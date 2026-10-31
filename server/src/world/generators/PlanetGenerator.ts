@@ -1,36 +1,35 @@
 import {
     DefaultRegionAdjacencyService,
     DefaultRegionSmoothingService,
+    Logger,
     PlanetConstants,
-    WorldPosition,
+    PlanetMath
 }
 from "@archipeligo/shared";
 
 import type {
     Planet,
+    PlanetMesh,
+    PlanetGenerationResult,
     Region
 }
 from "@archipeligo/shared";
 
 import {
-    SeedService
-}
-from "../services/SeedService.js";
-
-import {
-    PlanetGeometryService
-}
-from "../services/PlanetGeometryService.js";
-
-import {
+    SeedService,
     PlanetMeshService
 }
-from "../services/PlanetMeshService.js";
+from "@/services/index.js";
 
 import {
     RegionGenerator
 }
 from "./RegionGenerator.js";
+
+//
+//start
+//
+
 
 export class PlanetGenerator {
 
@@ -44,11 +43,20 @@ export class PlanetGenerator {
         new DefaultRegionSmoothingService();
 
     public generate(
-        masterSeed?: bigint
-    ): Planet {
+            masterSeed?: bigint,
+            onProgress?: (
+                percent: number,
+                phase: string
+            ) => void
+        ): PlanetGenerationResult {
 
         const start =
             performance.now();
+
+        onProgress?.(
+            5,
+            "Generating Seed"
+        );
 
         const effectiveMasterSeed =
             masterSeed ??
@@ -59,10 +67,10 @@ export class PlanetGenerator {
                 effectiveMasterSeed
             );
 
-        const geometryService =
-            new PlanetGeometryService(
-                PlanetConstants.RadiusKm
-            );
+        onProgress?.(
+            15,
+            "Generating Regions"
+        );
 
         const regionGenerator =
             new RegionGenerator(
@@ -75,10 +83,13 @@ export class PlanetGenerator {
                 PlanetConstants.RegionCount
             );
 
+        onProgress?.(
+            30,
+            "Generating Mesh"
+        );
+
         const meshService =
-            new PlanetMeshService(
-                geometryService
-            );
+            new PlanetMeshService();
 
         let mesh =
             meshService.generateMesh(
@@ -86,17 +97,27 @@ export class PlanetGenerator {
                 regions
             );
 
-        //
-        // Lloyd relaxation.
-        //
-
         for (
             let pass = 0;
             pass <
-            PlanetConstants
-                .RegionRelaxationPasses;
+            PlanetConstants.RegionRelaxationPasses;
             pass++
         ) {
+
+            const percent =
+                40 +
+                Math.floor(
+                    (
+                        pass /
+                        PlanetConstants
+                            .RegionRelaxationPasses
+                    ) * 20
+                );
+
+            onProgress?.(
+                percent,
+                `Relaxing Regions (${pass + 1}/${PlanetConstants.RegionRelaxationPasses})`
+            );
 
             this.relaxRegionSites(
                 regions,
@@ -110,13 +131,19 @@ export class PlanetGenerator {
                 );
         }
 
-        //
-        // Smooth climate and geology.
-        //
+        onProgress?.(
+            65,
+            "Smoothing Regions"
+        );
 
         this.smoothRegions(
             regions,
             mesh
+        );
+
+        onProgress?.(
+            80,
+            "Calculating Statistics"
         );
 
         this.logRegionStatistics(
@@ -124,43 +151,57 @@ export class PlanetGenerator {
             mesh
         );
 
+        onProgress?.(
+            90,
+            "Building Planet"
+        );
+
         const generationTimeMs =
             performance.now() -
             start;
 
-        console.log(
-
+        Logger.info(
             "\nPlanet Generation\n" +
-
             "-----------------\n" +
-
             `Seed: ${planetSeed}\n` +
-
             `Radius: ${PlanetConstants.RadiusKm.toLocaleString()} km\n` +
-
             `Subdivisions: ${PlanetConstants.Subdivisions}\n` +
-
             `Regions: ${regions.length.toLocaleString()}\n` +
-
             `Vertices: ${(mesh.vertices.length / 3).toLocaleString()}\n` +
-
             `Triangles: ${(mesh.indices.length / 3).toLocaleString()}\n` +
-
             `Cells: ${mesh.cells.length.toLocaleString()}\n` +
-
             `Time: ${generationTimeMs.toFixed(2)} ms\n`
         );
 
-        return {
+        const planet: Planet = {
 
             id:
                 `planet-${planetSeed.toString(16)}`,
+
+            name:
+                `Planet ${planetSeed.toString(16)}`,
 
             seed:
                 planetSeed,
 
             radiusKm:
                 PlanetConstants.RadiusKm,
+
+            subdivisions:
+                PlanetConstants.Subdivisions,
+
+            regionCount:
+                regions.length
+        };
+
+        onProgress?.(
+            100,
+            "Planet Generated"
+        );
+
+        return {
+
+            planet,
 
             regions,
 
@@ -170,24 +211,18 @@ export class PlanetGenerator {
 
     private smoothRegions(
         regions: Region[],
-        mesh: Planet["mesh"]
+        mesh: PlanetMesh
     ): void {
 
         const graph =
             this.adjacencyService.build(
-                {
-                    regions,
-                    mesh
-                } as Planet
+                mesh.cells,
+                mesh.neighbors
             );
 
         const passes =
             PlanetConstants
                 .RegionSmoothingPasses;
-
-        //
-        // Temperature
-        //
 
         this.smoothingService.smooth(
 
@@ -212,10 +247,6 @@ export class PlanetGenerator {
             passes
         );
 
-        //
-        // Moisture
-        //
-
         this.smoothingService.smooth(
 
             regions,
@@ -238,10 +269,6 @@ export class PlanetGenerator {
 
             passes
         );
-
-        //
-        // Volcanism
-        //
 
         this.smoothingService.smooth(
 
@@ -269,7 +296,7 @@ export class PlanetGenerator {
 
     private relaxRegionSites(
         regions: Region[],
-        mesh: Planet["mesh"]
+        mesh: PlanetMesh
     ): void {
 
         const accumulators =
@@ -352,25 +379,27 @@ export class PlanetGenerator {
                 continue;
             }
 
-            region.site =
-                WorldPosition
-                    .fromCartesian(
+        region.site =
+            PlanetMath.fromCartesian({
 
-                        accumulator.x /
-                        accumulator.count,
+                x:
+                    accumulator.x /
+                    accumulator.count,
 
-                        accumulator.y /
-                        accumulator.count,
+                y:
+                    accumulator.y /
+                    accumulator.count,
 
-                        accumulator.z /
-                        accumulator.count
-                    );
+                z:
+                    accumulator.z /
+                    accumulator.count
+            });
         }
     }
 
     private logRegionStatistics(
         regions: Region[],
-        mesh: Planet["mesh"]
+        mesh: PlanetMesh
     ): void {
 
         const regionCounts =
@@ -459,7 +488,7 @@ export class PlanetGenerator {
                 average
             ) * 100;
 
-        console.log(
+        Logger.info(
             "Region statistics",
             {
                 regions:

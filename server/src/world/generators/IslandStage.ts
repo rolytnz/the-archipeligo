@@ -1,8 +1,18 @@
-import { GenerationStage }
-from "../pipeline/GenerationStage.js";
+import type {
+    GenerationContext,
+    GenerationStage
+}
+from "@/world/pipeline/index.js";
 
-import { GenerationContext }
-from "../pipeline/GenerationContext.js";
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
+//
+//start
+//
+
 
 export class IslandStage
     implements GenerationStage {
@@ -15,12 +25,12 @@ export class IslandStage
     ): void {
 
         const regionCount =
-            context.planet.regions.length;
+            context.regions.length;
 
         const cellCount =
-            context.planet.mesh.cells.length;
+            context.mesh.cells.length;
 
-        console.log(
+        Logger.info(
 
             `Preparing island generation ` +
 

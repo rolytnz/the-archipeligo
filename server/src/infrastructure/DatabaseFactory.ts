@@ -5,6 +5,11 @@ import {
 }
 from "pg";
 
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
 export class DatabaseFactory {
 
     private static pool:
@@ -86,27 +91,27 @@ export class DatabaseFactory {
                 }
             );
 
-            console.log(
+            Logger.debug(
                 "PostgreSQL configured"
             );
 
-            console.log(
+            Logger.debug(
                 `Host: ${host}`
             );
 
-            console.log(
+            Logger.debug(
                 `Port: ${port}`
             );
 
-            console.log(
+            Logger.debug(
                 `Database: ${database}`
             );
 
-            console.log(
+            Logger.debug(
                 `User: ${user}`
             );
 
-            console.log(
+            Logger.debug(
                 `Max Connections: ${maxConnections}`
             );
         }
@@ -125,11 +130,11 @@ export class DatabaseFactory {
                 "select now()"
             );
 
-        console.log(
+        Logger.debug(
             "Database connected successfully."
         );
 
-        console.log(
+        Logger.debug(
             result.rows[0]
         );
     }
@@ -141,7 +146,7 @@ export class DatabaseFactory {
             DatabaseFactory.pool
         ) {
 
-            console.log(
+            Logger.debug(
                 "Closing PostgreSQL connection pool..."
             );
 
@@ -150,7 +155,7 @@ export class DatabaseFactory {
             DatabaseFactory.pool =
                 undefined;
 
-            console.log(
+            Logger.debug(
                 "PostgreSQL connection pool closed."
             );
         }

@@ -1,24 +1,13 @@
+//modules
 import * as BABYLON
 from "@babylonjs/core";
 
+//shared
 import type {
     Planet,
-    PlanetSummary
+    PlanetGenerationResult
 }
 from "@archipeligo/shared";
-
-import {
-    createScene
-}
-from "./scenes/PlanetScene.js";
-
-import {
-    type RenderMode,
-    isRenderMode,
-    getRenderModeLabel,
-    getRenderModes
-}
-from "./renderers/RenderMode.js";
 
 import {
     Logger,
@@ -26,10 +15,41 @@ import {
 }
 from "@archipeligo/shared";
 
+//local
+import type {
+    RenderMode
+}
+from "@/renderers";
+
+import {
+    isRenderMode,
+    getRenderModeLabel,
+    getRenderModes
+}
+from "@/renderers";
+
+import {
+    createScene
+}
+from "@/scenes";
+
+import {
+    ProgressClientService,
+    ProgressTrackingService
+}
+from "@/services";
+
+import {
+    ProgressWidget
+}
+from "@/ui";
+
+//set logger level
 Logger.setLevel(
     LogLevel.Debug
 );
 
+//start
 const canvas =
     document.getElementById(
         "renderCanvas"
@@ -59,6 +79,27 @@ const stats =
     document.getElementById(
         "stats"
     ) as HTMLDivElement;
+
+const planetGenerationContainer =
+    document.getElementById(
+        "planetGenerationProgress"
+    ) as HTMLDivElement;
+
+const planetGenerationWidget =
+    new ProgressWidget(
+        planetGenerationContainer
+    );
+
+const planetGenerationProgress =
+    new ProgressClientService();
+
+const planetGenerationTracking =
+    new ProgressTrackingService(
+
+        planetGenerationProgress,
+
+        planetGenerationWidget
+    );
 
 for (
     const mode
@@ -91,7 +132,7 @@ let scene:
     BABYLON.Scene | undefined;
 
 let currentPlanet:
-    Planet | null = null;
+    PlanetGenerationResult  | null = null;
 
 function getRenderMode():
     RenderMode {
@@ -147,7 +188,7 @@ function updateStats():
     stats.textContent =
 
         `Planet ID:
-        ${currentPlanet.id}
+        ${currentPlanet.planet.id}
 
         Regions:
         ${currentPlanet.regions.length.toLocaleString()}
@@ -185,7 +226,7 @@ async function refreshPlanetList():
     }
 
     const planets:
-        PlanetSummary[] =
+        Planet[] =
             await response.json();
 
     planetSelect.innerHTML =
@@ -207,8 +248,8 @@ async function refreshPlanetList():
         option.textContent =
 
             `${planet.id.substring(0, 8)}
-            | ${planet.regionCount} regions
-            | ${new Date(planet.createdAt).toLocaleString()}`;
+            | ${planet.regionCount} regions`;
+
 
         planetSelect.appendChild(
             option
@@ -220,6 +261,10 @@ async function generatePlanet():
     Promise<void> {
 
     try {
+
+        planetGenerationTracking.start(
+            "planet-generation"
+        );
 
         stats.textContent =
             "Generating and saving planet...";
@@ -262,13 +307,15 @@ async function generatePlanet():
         }
 
         const planet:
-            Planet =
+            PlanetGenerationResult =
                 await response.json();
 
         currentPlanet =
             planet;
 
         rebuildScene();
+
+        await refreshPlanetList();
 
         updateStats();
     }
@@ -290,8 +337,6 @@ async function generatePlanet():
                 : String(error)
         }`;
     }
-    await refreshPlanetList();
-    updateStats();
 }
 
 async function loadPlanet():
@@ -328,11 +373,12 @@ async function loadPlanet():
             );
         }
 
-        const result =
-            await response.json();
+        const result:
+            PlanetGenerationResult =
+                await response.json();
 
         currentPlanet =
-            result.planet;
+            result;
 
         rebuildScene();
 
@@ -415,4 +461,21 @@ window.addEventListener(
     }
 );
 
-void refreshPlanetList();
+void refreshPlanetList()
+    .catch(
+        (
+            error: unknown
+        ) => {
+
+            Logger.error(
+                "Failed to load planet list on startup."
+            );
+
+            console.error(
+                error
+            );
+
+            stats.textContent =
+                "Failed to load planet list.";
+        }
+    );

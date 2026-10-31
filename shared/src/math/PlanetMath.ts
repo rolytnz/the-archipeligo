@@ -1,25 +1,21 @@
 import {
+    PlanetConstants,
     WorldPosition
 }
 from "@archipeligo/shared";
 
 import type {
-    Region,
     Vector3
 }
 from "@archipeligo/shared";
 
-export class PlanetGeometryService {
-
-    constructor(
-        private readonly radiusKm: number
-    ) {}
+export class PlanetMath {
 
     /**
      * Convert a WorldPosition to
      * Cartesian coordinates.
      */
-    public toCartesian(
+    public static toCartesian(
         position: WorldPosition
     ): Vector3 {
 
@@ -34,8 +30,7 @@ export class PlanetGeometryService {
             );
 
         const radius =
-            this.radiusKm +
-            position.altitudeKm;
+            PlanetConstants.RadiusKm;
 
         return {
 
@@ -59,7 +54,7 @@ export class PlanetGeometryService {
      * Convert Cartesian coordinates
      * back into a WorldPosition.
      */
-    public fromCartesian(
+    public static fromCartesian(
         point: Vector3
     ): WorldPosition {
 
@@ -99,10 +94,7 @@ export class PlanetGeometryService {
 
             bearing,
 
-            elevation,
-
-            radius -
-            this.radiusKm
+            elevation
         );
     }
 
@@ -111,7 +103,7 @@ export class PlanetGeometryService {
      * unit-sphere vector into
      * a WorldPosition.
      */
-    public fromUnitVector(
+    public static fromUnitVector(
         vector: Vector3
     ): WorldPosition {
 
@@ -119,15 +111,15 @@ export class PlanetGeometryService {
 
             x:
                 vector.x *
-                this.radiusKm,
+                PlanetConstants.RadiusKm,
 
             y:
                 vector.y *
-                this.radiusKm,
+                PlanetConstants.RadiusKm,
 
             z:
                 vector.z *
-                this.radiusKm
+                PlanetConstants.RadiusKm
         });
     }
 
@@ -135,7 +127,7 @@ export class PlanetGeometryService {
      * Unit vector describing a
      * position on the surface.
      */
-    public toUnitVector(
+    public static toUnitVector(
         position: WorldPosition
     ): Vector3 {
 
@@ -167,16 +159,20 @@ export class PlanetGeometryService {
     /**
      * Dot-product similarity.
      */
-    public dotSimilarity(
+    public static dotSimilarity(
         a: WorldPosition,
         b: WorldPosition
     ): number {
 
         const av =
-            this.toUnitVector(a);
+            this.toUnitVector(
+                a
+            );
 
         const bv =
-            this.toUnitVector(b);
+            this.toUnitVector(
+                b
+            );
 
         return (
 
@@ -192,7 +188,7 @@ export class PlanetGeometryService {
      * Great-circle distance
      * in radians.
      */
-    public angularDistance(
+    public static angularDistance(
         a: WorldPosition,
         b: WorldPosition
     ): number {
@@ -219,14 +215,14 @@ export class PlanetGeometryService {
      * Great-circle distance
      * in kilometres.
      */
-    public distanceKm(
+    public static distanceKm(
         a: WorldPosition,
         b: WorldPosition
     ): number {
 
         return (
 
-            this.radiusKm *
+            PlanetConstants.RadiusKm *
 
             this.angularDistance(
                 a,
@@ -236,65 +232,13 @@ export class PlanetGeometryService {
     }
 
     /**
-     * Finds the nearest
-     * Voronoi region.
-     */
-    public findNearestRegion(
-        position: WorldPosition,
-        regions: Region[]
-    ): Region {
-
-        const firstRegion =
-            regions[0];
-
-        if (!firstRegion) {
-
-            throw new Error(
-                "No regions supplied."
-            );
-        }
-
-        let nearest =
-            firstRegion;
-
-        let shortestDistance =
-            Number.MAX_VALUE;
-
-        for (
-            const region
-            of regions
-        ) {
-
-            const distance =
-                this.angularDistance(
-                    position,
-                    region.site
-                );
-
-            if (
-                distance <
-                shortestDistance
-            ) {
-
-                shortestDistance =
-                    distance;
-
-                nearest =
-                    region;
-            }
-        }
-
-        return nearest;
-    }
-
-    /**
-     * Gaussian regional influence.
+     * Gaussian influence.
      *
      * Returns a value between 0 and 1.
      */
-    public influenceFromRegion(
+    public static gaussianInfluence(
         position: WorldPosition,
-        region: Region,
+        center: WorldPosition,
         sigmaDegrees = 15
     ): number {
 
@@ -303,35 +247,26 @@ export class PlanetGeometryService {
 
                 this.angularDistance(
                     position,
-                    region.site
+                    center
                 )
             );
 
-        const influence =
-            Math.exp(
+        return Math.exp(
 
-                -(
-                    distanceDegrees *
-                    distanceDegrees
-                ) /
+            -(
+                distanceDegrees *
+                distanceDegrees
+            ) /
 
-                (
-                    2 *
-                    sigmaDegrees *
-                    sigmaDegrees
-                )
-            );
-
-        return Math.max(
-            0,
-            Math.min(
-                1,
-                influence
+            (
+                2 *
+                sigmaDegrees *
+                sigmaDegrees
             )
         );
     }
 
-    private toRadians(
+    private static toRadians(
         degrees: number
     ): number {
 
@@ -344,7 +279,7 @@ export class PlanetGeometryService {
         ) / 180;
     }
 
-    private toDegrees(
+    private static toDegrees(
         radians: number
     ): number {
 

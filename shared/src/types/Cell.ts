@@ -1,9 +1,9 @@
 import {
     WorldPosition
 }
-from "./WorldPosition.js";
+from "../models/WorldPosition.js";
 
-export interface PlanetCell {
+export interface Cell {
 
     /**
      * Unique cell identifier.

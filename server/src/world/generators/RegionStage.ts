@@ -1,8 +1,18 @@
-import { GenerationStage }
-from "../pipeline/GenerationStage.js";
+import type {
+    GenerationContext,
+    GenerationStage
+}
+from "@/world/pipeline/index.js";
 
-import { GenerationContext }
-from "../pipeline/GenerationContext.js";
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
+//
+//start
+//
+
 
 export class RegionStage
     implements GenerationStage {
@@ -15,10 +25,9 @@ export class RegionStage
     ): void {
 
         const regionCount =
-            context.planet.regions.length;
+            context.regions.length;
 
-        console.log(
-
+        Logger.info(
             `Planet contains ${regionCount} regions.`
         );
     }

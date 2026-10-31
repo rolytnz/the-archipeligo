@@ -1,7 +1,7 @@
 import type {
-    Planet
+    Cell
 }
-from "../types/Planet.js";
+from "../types/Cell.js";
 
 import type {
     RegionGraph
@@ -11,6 +11,7 @@ from "../types/RegionGraph.js";
 export interface RegionAdjacencyService {
 
     build(
-        planet: Planet
+        cells: Cell[],
+        neighbors: Int32Array
     ): RegionGraph;
 }

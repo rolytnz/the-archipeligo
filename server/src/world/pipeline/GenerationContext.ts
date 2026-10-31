@@ -1,17 +1,26 @@
-import {
-    Planet
+import type {
+    Planet,
+    PlanetMesh,
+    Region
 }
 from "@archipeligo/shared";
 
 import {
-    PlanetGeometryService
+    PlanetMath
 }
-from "../services/PlanetGeometryService.js";
+from "@archipeligo/shared";
+
+//
+//start
+//
 
 export interface GenerationContext {
 
     planet: Planet;
 
-    geometry:
-        PlanetGeometryService;
+    regions: Region[];
+
+    mesh: PlanetMesh;
+
+    geometry: typeof PlanetMath;
 }

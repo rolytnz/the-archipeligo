@@ -1,7 +1,7 @@
 import type {
     GenerationContext
 }
-from "./GenerationContext.js";
+from "@/world/pipeline/index.js";
 
 export interface GenerationStage {
 

@@ -1,6 +1,11 @@
 import { Pool }
 from "pg";
 
+import {
+    Logger
+}
+from "@archipeligo/shared";
+
 const pool =
     new Pool({
 
@@ -25,7 +30,7 @@ const result =
         "select now()"
     );
 
-console.log(
+Logger.debug(
     result.rows[0]
 );
 

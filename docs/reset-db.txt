@@ -1,0 +1,330 @@
+select
+    'create database "the-archipeligo"'
+where not exists
+(
+    select
+        1
+    from pg_database
+    where datname = 'the-archipeligo'
+)
+\gexec
+
+\c the-archipeligo
+
+drop trigger if exists game_travel_prune
+on game_travel;
+
+drop function if exists prune_game_travel();
+
+drop table if exists game_travel cascade;
+drop table if exists game cascade;
+drop table if exists planet_mesh cascade;
+drop table if exists cell cascade;
+drop table if exists region cascade;
+drop table if exists planet cascade;
+
+create table planet
+(
+    id varchar
+        primary key,
+
+    name varchar
+        not null,
+
+    seed varchar
+        not null,
+
+    radius_km double precision
+        not null,
+
+    subdivisions integer
+        not null,
+
+    region_count integer
+        not null,
+
+    created_at timestamptz
+        not null
+        default now()
+);
+
+create table region
+(
+    planet_id varchar
+        not null,
+
+    id varchar
+        not null,
+
+    name varchar
+        not null,
+
+    seed varchar
+        not null,
+
+    bearing double precision
+        not null,
+
+    elevation double precision
+        not null,
+
+    temperature double precision
+        not null,
+
+    moisture double precision
+        not null,
+
+    volcanism double precision
+        not null,
+
+    island_density double precision
+        not null,
+
+    ancient_activity double precision
+        not null,
+
+    anomaly_activity double precision
+        not null,
+
+    primary key
+    (
+        planet_id,
+        id
+    ),
+
+    foreign key
+    (
+        planet_id
+    )
+    references planet
+    (
+        id
+    )
+    on delete cascade
+);
+
+create table cell
+(
+    planet_id varchar
+        not null,
+
+    id integer
+        not null,
+
+    region_id varchar
+        not null,
+
+    bearing double precision
+        not null,
+
+    elevation double precision
+        not null,
+
+    neighbor_1 integer
+        not null,
+
+    neighbor_2 integer
+        not null,
+
+    neighbor_3 integer
+        not null,
+
+    neighbor_4 integer
+        not null,
+
+    neighbor_5 integer
+        not null,
+
+    neighbor_6 integer
+        not null,
+
+    primary key
+    (
+        planet_id,
+        id
+    ),
+
+    foreign key
+    (
+        planet_id,
+        region_id
+    )
+    references region
+    (
+        planet_id,
+        id
+    )
+    on delete cascade
+);
+
+create table planet_mesh
+(
+    planet_id varchar
+        primary key,
+
+    vertices bytea
+        not null,
+
+    indices bytea
+        not null,
+
+    neighbors bytea
+        not null,
+
+    foreign key
+    (
+        planet_id
+    )
+    references planet
+    (
+        id
+    )
+    on delete cascade
+);
+
+create table game
+(
+    planet_id varchar
+        not null,
+
+    player_id varchar
+        not null,
+
+    player_bearing double precision
+        not null,
+
+    player_elevation double precision
+        not null,
+
+    current_cell_id integer
+        not null,
+
+    explored_cells bytea
+        not null,
+
+    created_at timestamptz
+        not null
+        default now(),
+
+    updated_at timestamptz
+        not null
+        default now(),
+
+    primary key
+    (
+        planet_id,
+        player_id
+    ),
+
+    foreign key
+    (
+        planet_id
+    )
+    references planet
+    (
+        id
+    )
+    on delete cascade,
+
+    foreign key
+    (
+        planet_id,
+        current_cell_id
+    )
+    references cell
+    (
+        planet_id,
+        id
+    )
+);
+
+create table game_travel
+(
+    sequence_id bigint
+        generated always as identity
+        primary key,
+
+    planet_id varchar
+        not null,
+
+    player_id varchar
+        not null,
+
+    cell_id integer
+        not null,
+
+    visited_at timestamptz
+        not null
+        default now(),
+
+    foreign key
+    (
+        planet_id,
+        player_id
+    )
+    references game
+    (
+        planet_id,
+        player_id
+    )
+    on delete cascade,
+
+    foreign key
+    (
+        planet_id,
+        cell_id
+    )
+    references cell
+    (
+        planet_id,
+        id
+    )
+    on delete cascade
+);
+
+create index ix_game_travel_history
+on game_travel
+(
+    planet_id,
+    player_id,
+    sequence_id desc
+);
+
+create or replace function prune_game_travel()
+returns trigger
+language plpgsql
+as
+$$
+declare
+
+    max_history constant integer := 1000;
+
+begin
+
+    delete
+    from game_travel
+    where sequence_id in
+    (
+        select
+            sequence_id
+        from game_travel
+        where
+            planet_id =
+                new.planet_id
+        and
+            player_id =
+                new.player_id
+        order by sequence_id desc
+        offset max_history
+    );
+
+    return new;
+
+end;
+$$;
+
+create trigger game_travel_prune
+after insert
+on game_travel
+for each row
+execute function prune_game_travel();

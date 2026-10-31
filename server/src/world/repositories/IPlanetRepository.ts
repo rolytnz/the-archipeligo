@@ -1,8 +1,5 @@
 import type {
     Planet,
-    PlanetSummary,
-    PlanetLoadRequest,
-    PlanetLoadResult
 }
 from "@archipeligo/shared";
 
@@ -13,16 +10,12 @@ export interface IPlanetRepository {
     ): Promise<void>;
 
     load(
-        request: PlanetLoadRequest
-    ): Promise<
-        PlanetLoadResult | null
-    >;
+        planetId: string
+    ): Promise<Planet | null>;
 
     exists(
         planetId: string
     ): Promise<boolean>;
 
-    list(): Promise<
-        PlanetSummary[]
-    >;
+    list(): Promise<Planet[]>;
 }

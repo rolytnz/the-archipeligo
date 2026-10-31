@@ -1,13 +1,15 @@
-import { PlanetCell }
-from "./PlanetCell.js";
+import {
+    Cell
+}
+from "./Cell.js";
 
 export interface PlanetMesh {
+
+    cells: Cell[];
 
     vertices: number[];
 
     indices: number[];
-
-    cells: PlanetCell[];
 
     neighbors: Int32Array;
 }

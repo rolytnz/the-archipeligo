@@ -10,14 +10,15 @@ import {
 from "@archipeligo/shared";
 
 import type {
-    GenerationContext
-}
-from "../pipeline/GenerationContext.js";
-
-import type {
+    GenerationContext,
     GenerationStage
 }
-from "../pipeline/GenerationStage.js";
+from "@/world/pipeline/index.js";
+
+//
+//start
+//
+
 
 export class RegionSmoothingStage
     implements GenerationStage {
@@ -34,7 +35,8 @@ export class RegionSmoothingStage
 
         const graph =
             adjacencyService.build(
-                context.planet
+                context.mesh.cells,
+                context.mesh.neighbors
             );
 
         const smoothingService =
@@ -46,7 +48,7 @@ export class RegionSmoothingStage
 
         smoothingService.smooth(
 
-            context.planet.regions,
+            context.regions,
 
             graph,
 
@@ -77,7 +79,7 @@ export class RegionSmoothingStage
 
         smoothingService.smooth(
 
-            context.planet.regions,
+            context.regions,
 
             graph,
 
@@ -108,7 +110,7 @@ export class RegionSmoothingStage
 
         smoothingService.smooth(
 
-            context.planet.regions,
+            context.regions,
 
             graph,
 

@@ -1,13 +1,18 @@
-import { GenerationStage }
-from "../pipeline/GenerationStage.js";
-
-import { GenerationContext }
-from "../pipeline/GenerationContext.js";
+import type {
+    GenerationContext,
+    GenerationStage
+}
+from "@/world/pipeline/index.js";
 
 import {
     Logger
 }
 from "@archipeligo/shared";
+
+//
+//start
+//
+
 
 export class ClimateStage
     implements GenerationStage {
@@ -25,7 +30,7 @@ export class ClimateStage
 
         for (
             const region
-            of context.planet.regions
+            of context.regions
         ) {
 
             //
@@ -54,7 +59,7 @@ export class ClimateStage
         }
 
         Logger.info(
-            `Applied climate to ${context.planet.regions.length.toLocaleString()} regions.`
+            `Applied climate to ${context.regions.length.toLocaleString()} regions.`
         );
     }
 }

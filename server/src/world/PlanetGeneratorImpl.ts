@@ -1,24 +1,32 @@
-import {
-    Planet
-} from "@archipeligo/shared";
+import type {
+    PlanetGenerationResult
+}
+from "@archipeligo/shared";
 
 import {
     PlanetGenerator
-} from "./generators/PlanetGenerator.js";
+}
+from "./generators/PlanetGenerator.js";
 
 export class PlanetGeneratorImpl {
 
-    constructor(
+    public constructor(
         private readonly generator:
             PlanetGenerator
-    ) {}
+    ) {
+    }
 
     public createPlanet(
-        masterSeed: bigint
-    ): Planet {
+        masterSeed: bigint,
+        onProgress?: (
+            percent: number,
+            phase: string
+        ) => void
+    ): PlanetGenerationResult {
 
         return this.generator.generate(
-            masterSeed
+            masterSeed,
+            onProgress
         );
     }
 }

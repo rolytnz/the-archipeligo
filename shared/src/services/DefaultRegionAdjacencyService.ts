@@ -1,12 +1,13 @@
 import type {
-    Planet
-}
-from "../types/Planet.js";
-
-import type {
+    Cell,
     RegionGraph
 }
-from "../types/RegionGraph.js";
+from "@archipeligo/shared";
+
+import type {
+    PlanetMesh
+}
+from "@archipeligo/shared";
 
 import type {
     RegionAdjacencyService
@@ -14,10 +15,11 @@ import type {
 from "./RegionAdjacencyService.js";
 
 export class DefaultRegionAdjacencyService
-    implements RegionAdjacencyService {
+implements RegionAdjacencyService {
 
     public build(
-        planet: Planet
+        cells: Cell[],
+        neighbors: Int32Array
     ): RegionGraph {
 
         const adjacency =
@@ -27,27 +29,27 @@ export class DefaultRegionAdjacencyService
             >();
 
         for (
-            const region
-            of planet.regions
+            const cell
+            of cells
         ) {
 
             adjacency.set(
-                region.id,
+                cell.regionId,
+                adjacency.get(
+                    cell.regionId
+                ) ??
                 new Set()
             );
         }
 
         for (
             let cellId = 0;
-            cellId <
-                planet.mesh.cells.length;
+            cellId < cells.length;
             cellId++
         ) {
 
             const cell =
-                planet.mesh.cells[
-                    cellId
-                ];
+                cells[cellId];
 
             const regionId =
                 cell.regionId;
@@ -62,7 +64,7 @@ export class DefaultRegionAdjacencyService
             ) {
 
                 const neighborId =
-                    planet.mesh.neighbors[
+                    neighbors[
                         offset + i
                     ];
 
@@ -74,7 +76,7 @@ export class DefaultRegionAdjacencyService
                 }
 
                 const neighborRegionId =
-                    planet.mesh.cells[
+                    cells[
                         neighborId
                     ].regionId;
 

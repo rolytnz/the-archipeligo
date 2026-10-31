@@ -12,7 +12,11 @@ from "@archipeligo/shared";
 import type {
     ISeedService
 }
-from "../services/ISeedService.js";
+from "@/services/index.js";
+
+//
+//start
+//
 
 export class RegionGenerator {
 
@@ -176,9 +180,7 @@ export class RegionGenerator {
                         this.nextNormalized(
                             elevationSeed
                         ) * 180
-                    ) - 90,
-
-                    0
+                    ) - 90
                 );
 
             const tooClose =

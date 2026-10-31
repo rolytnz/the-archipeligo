@@ -1,26 +1,35 @@
 import * as BABYLON
 from "@babylonjs/core";
 
-import type {
-    Planet,
-    Region
+import {
+    WorldPosition,
+    Logger
 }
 from "@archipeligo/shared";
+
+import type {
+    Cell,
+    PlanetGenerationResult,
+    Region,
+    GameSession
+}
+from "@archipeligo/shared";
+
+import type {
+    RenderMode,
+}
+from "../renderers/RenderMode.js";
 
 import {
     PlanetRenderer
 }
 from "../renderers/PlanetRenderer.js";
 
-import type {
-    RenderMode
-}
-from "../renderers/RenderMode.js";
 
 import {
-    Logger
+    GameplayRenderer,
 }
-from "@archipeligo/shared";
+from "../renderers/GameplayRenderer.js";
 
 import {
     RegionInfoPanel
@@ -30,24 +39,31 @@ from "../ui/RegionInfoPanel.js";
 export function createScene(
     engine: BABYLON.Engine,
     canvas: HTMLCanvasElement,
-    planet: Planet,
+    planetData: PlanetGenerationResult,
     renderMode: RenderMode
 ): BABYLON.Scene {
 
     function regionareaKm2(
-        planet: Planet,
+        planetData: PlanetGenerationResult,
         region: Region
     ): number {
 
+        const {
+            planet,
+            mesh
+        } = planetData;
+
         const regionCellCount =
-            planet.mesh.cells.filter(
-                cell =>
+            mesh.cells.filter(
+                (
+                    cell: Cell
+                ) =>
                     cell.regionId ===
                     region.id
             ).length;
 
         const totalCellCount =
-            planet.mesh.cells.length;
+            mesh.cells.length;
 
         const planetAreaKm2 =
             4 *
@@ -71,6 +87,10 @@ export function createScene(
         scene
     );
 
+    RegionInfoPanel.initialize(
+        scene
+    );
+
     RegionInfoPanel.onEnterRegion(
         region => {
 
@@ -78,7 +98,26 @@ export function createScene(
                 `Entering region ${region.id}`
             );
 
-            // GameplayRenderer.render(...)
+            const session:
+                GameSession = {
+
+                    planetId:
+                        planetData.planet.id,
+
+                    currentRegion:
+                        region,
+
+                    renderOrigin:
+                        region.site,
+
+                    playerPosition:
+                        region.site
+                };
+
+            GameplayRenderer.render(
+                scene,
+                session
+            );
         }
     );
 
@@ -162,7 +201,7 @@ export function createScene(
 
         scene,
 
-        planet,
+        planetData,
 
         renderMode,
 
@@ -174,7 +213,7 @@ export function createScene(
 
             const areaKm2 =
                 regionareaKm2(
-                    planet,
+                    planetData,
                     region
                 );
 

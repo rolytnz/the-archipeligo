@@ -7,9 +7,6 @@ export class WorldPosition {
 
         public readonly elevation:
             number,
-
-        public readonly altitudeKm:
-            number
     ) {
 
         if (
@@ -182,25 +179,47 @@ export class WorldPosition {
 
             longitude,
 
-            latitude,
-
-            0
+            latitude
         );
     }
 
-    private static normalizeBearing(
+    public static normalizeBearing(
         bearing: number
     ): number {
 
-        bearing %= 360;
-
-        if (
-            bearing < 0
-        ) {
-
-            bearing += 360;
-        }
-
-        return bearing;
+        return (
+            (
+                bearing % 360
+            ) +
+            360
+        ) % 360;
     }
+
+    public static shortestBearingDelta(
+        fromBearing: number,
+        toBearing: number
+    ): number {
+
+        return (
+            (
+                (
+                    toBearing -
+                    fromBearing +
+                    540
+                ) % 360
+            ) - 180
+        );
+    }
+
+    public bearingDeltaTo(
+        other: WorldPosition
+    ): number {
+
+        return WorldPosition
+            .shortestBearingDelta(
+                this.bearing,
+                other.bearing
+            );
+    }
+
 }

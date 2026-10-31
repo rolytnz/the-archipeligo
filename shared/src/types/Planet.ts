@@ -1,18 +1,14 @@
-import { Region }
-from "./Region.js";
-
-import { PlanetMesh }
-from "./PlanetMesh.js";
-
 export interface Planet {
 
     id: string;
+
+    name: string;
 
     seed: bigint;
 
     radiusKm: number;
 
-    regions: Region[];
+    subdivisions: number;
 
-    mesh: PlanetMesh;
+    regionCount: number;
 }
