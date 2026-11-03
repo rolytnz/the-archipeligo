@@ -12,9 +12,7 @@ export interface IGameRepository {
     load(
         planetId: string,
         playerId: string
-    ): Promise<
-        Game | null
-    >;
+    ): Promise<Game | null>;
 
     exists(
         planetId: string,

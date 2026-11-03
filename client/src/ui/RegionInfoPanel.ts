@@ -9,6 +9,18 @@ import type {
 }
 from "@archipeligo/shared";
 
+import {
+    Colors,
+    Theme
+}
+from "@/styles/index.js";
+
+import {
+    Factory,
+    ViewportService
+}
+from "@/ui/index.js";
+
 export class RegionInfoPanel {
 
     private static texture:
@@ -20,24 +32,62 @@ export class RegionInfoPanel {
     private static title:
         GUI.TextBlock;
 
-    private static content:
-        GUI.TextBlock;
+    private static contentGrid:
+        GUI.Grid;
 
-    private static enterButton:
+    private static startExpeditionButton:
         GUI.Button;
 
     private static selectedRegion:
         Region | null =
         null;
 
-    private static enterRegionHandler?:
-        (
+    private static startExpeditionHandler:
+        ((
             region: Region
-        ) => void;
+        ) => void) |
+        undefined;
+
+    private static addMetricRow(
+        row: number,
+        label: string,
+        value: number,
+        color: string
+    ): void {
+
+        const metricLabel =
+            Factory.metricLabel(
+                label,
+                ViewportService
+                    .panel
+                    .bodyFontSize
+            );
+
+        const gauge =
+            Factory.gauge(
+                value,
+                color
+            );
+
+        this.contentGrid.addControl(
+            metricLabel,
+            row,
+            0
+        );
+
+        this.contentGrid.addControl(
+            gauge,
+            row,
+            1
+        );
+    }
 
     public static initialize(
         scene: BABYLON.Scene
     ): void {
+
+        const layout =
+            ViewportService.panel;
 
         this.texture =
             GUI.AdvancedDynamicTexture
@@ -48,39 +98,31 @@ export class RegionInfoPanel {
                 );
 
         this.panel =
-            new GUI.Rectangle(
+            Factory.panel(
                 "regionPanel"
             );
 
         this.panel.width =
-            "320px";
+            layout.width;
 
         this.panel.height =
-            "340px";
-
-        this.panel.cornerRadius =
-            10;
-
-        this.panel.color =
-            "white";
-
-        this.panel.thickness =
-            1;
-
-        this.panel.background =
-            "#202830";
-
-        this.panel.horizontalAlignment =
-            GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
-
-        this.panel.verticalAlignment =
-            GUI.Control.VERTICAL_ALIGNMENT_TOP;
+            layout.height;
 
         this.panel.paddingTop =
-            "20px";
+            layout.paddingTop;
 
         this.panel.paddingRight =
-            "20px";
+            layout.paddingRight;
+
+        this.panel.horizontalAlignment =
+            ViewportService.isMobile
+                ? GUI.Control.HORIZONTAL_ALIGNMENT_CENTER
+                : GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
+
+        this.panel.verticalAlignment =
+            ViewportService.isMobile
+                ? GUI.Control.VERTICAL_ALIGNMENT_BOTTOM
+                : GUI.Control.VERTICAL_ALIGNMENT_TOP;
 
         this.panel.isVisible =
             false;
@@ -99,7 +141,7 @@ export class RegionInfoPanel {
             1;
 
         grid.addRowDefinition(
-            40,
+            Theme.panelHeaderHeight,
             true
         );
 
@@ -108,7 +150,7 @@ export class RegionInfoPanel {
         );
 
         grid.addRowDefinition(
-            50,
+            Theme.panelFooterHeight,
             true
         );
 
@@ -119,11 +161,12 @@ export class RegionInfoPanel {
         //
         // Header
         //
+
         const header =
             new GUI.Rectangle();
 
         header.background =
-            "#2b3642";
+            Colors.accentBackground;
 
         header.thickness =
             0;
@@ -141,66 +184,34 @@ export class RegionInfoPanel {
             "Region";
 
         this.title.color =
-            "white";
+            Colors.accentText;
 
         this.title.fontSize =
-            18;
+            layout.titleFontSize;
 
         this.title.textHorizontalAlignment =
             GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
 
         this.title.paddingLeft =
-            "10px";
+            Theme.spacingMd;
 
         header.addControl(
             this.title
         );
 
-        const closeButton =
-            GUI.Button.CreateSimpleButton(
-                "closeButton",
-                "✕"
-            );
-
-        closeButton.width =
-            "30px";
-
-        closeButton.height =
-            "30px";
-
-        closeButton.color =
-            "white";
-
-        closeButton.background =
-            "#803030";
-
-        closeButton.cornerRadius =
-            4;
-
-        closeButton.horizontalAlignment =
-            GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
-
-        closeButton.verticalAlignment =
-            GUI.Control.VERTICAL_ALIGNMENT_CENTER;
-
-        closeButton.left =
-            "-5px";
-
-        closeButton.onPointerClickObservable
-            .add(
+        header.addControl(
+            Factory.closeButton(
                 () => {
 
                     this.hide();
                 }
-            );
-
-        header.addControl(
-            closeButton
+            )
         );
 
         //
         // Content Area
         //
+
         const contentContainer =
             new GUI.Rectangle();
 
@@ -213,113 +224,86 @@ export class RegionInfoPanel {
             0
         );
 
-        this.content =
-            new GUI.TextBlock();
-
-        this.content.color =
-            "white";
-
-        this.content.fontSize =
-            10;
-
-        this.content.textWrapping =
-            true;
-
-        this.content.textHorizontalAlignment =
-            GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
-
-        this.content.textVerticalAlignment =
-            GUI.Control.VERTICAL_ALIGNMENT_TOP;
-
-        this.content.paddingLeft =
-            "10px";
-
-        this.content.paddingRight =
-            "10px";
-
-        this.content.paddingTop =
-            "10px";
-
-        this.content.isHitTestVisible =
-            false;
+        this.contentGrid =
+            Factory.metricGrid(
+                5
+            );
 
         contentContainer.addControl(
-            this.content
+            this.contentGrid
         );
 
         //
-        // Enter Region Button
+        // Start Expedition Button
         //
-        this.enterButton =
-            GUI.Button.CreateSimpleButton(
-                "enterRegion",
-                "Enter Region"
+
+        this.startExpeditionButton =
+            Factory.primaryButton(
+                "startExpedition",
+                "Start Expedition"
             );
 
-        this.enterButton.width =
-            "180px";
+        this.startExpeditionButton.width =
+            layout.buttonWidth;
 
-        this.enterButton.height =
-            "40px";
+        this.startExpeditionButton.height =
+            layout.buttonHeight;
 
-        this.enterButton.color =
-            "white";
-
-        this.enterButton.background =
-            "#2a6fd6";
-
-        this.enterButton.cornerRadius =
-            6;
-
-        this.enterButton.thickness =
-            0;
-
-        this.enterButton.isEnabled =
+        this.startExpeditionButton.isEnabled =
             false;
 
-        this.enterButton.horizontalAlignment =
+        this.startExpeditionButton.horizontalAlignment =
             GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
 
-        this.enterButton.verticalAlignment =
+        this.startExpeditionButton.verticalAlignment =
             GUI.Control.VERTICAL_ALIGNMENT_CENTER;
 
-        this.enterButton.onPointerClickObservable
+        this.startExpeditionButton
+            .onPointerClickObservable
             .add(
                 () => {
 
                     if (
                         !this.selectedRegion ||
-                        !this.enterRegionHandler
+                        !this.startExpeditionHandler
                     ) {
 
                         return;
                     }
 
-                    this.enterRegionHandler(
+                    this.startExpeditionHandler(
                         this.selectedRegion
                     );
                 }
             );
 
         grid.addControl(
-            this.enterButton,
+            this.startExpeditionButton,
             2,
             0
         );
     }
 
-    public static onEnterRegion(
+    public static onStartExpedition(
         handler:
             (
                 region: Region
             ) => void
     ): void {
 
-        this.enterRegionHandler =
+        this.startExpeditionHandler =
             handler;
     }
 
-    public static hide(): void {
+    public static clearStartExpeditionHandler():
+        void {
+
+        this.startExpeditionHandler =
+            undefined;
+    }
+
+    public static hide():
+        void {
 
         this.panel.isVisible =
             false;
@@ -330,36 +314,110 @@ export class RegionInfoPanel {
         areaKm2: number
     ): void {
 
+console.log(
+    Colors.temperature
+);
+
+console.log(
+    Colors.moisture
+);
+
+console.log(
+    Colors.volcanism
+);
+
+console.log(
+    Colors.islandDensity
+);
+
         this.selectedRegion =
             region;
 
         this.title.text =
             region.name;
 
-        this.content.text =
-`
-Area:
-${Math.round(
-    areaKm2
-).toLocaleString()} km²
+        this.contentGrid.clearControls();
 
-Temperature:
-${region.climate.temperature.toFixed(2)}
+        const areaLabel =
+            Factory.metricLabel(
+                "Area",
+                ViewportService
+                    .panel
+                    .bodyFontSize
+            );
 
-Moisture:
-${region.climate.moisture.toFixed(2)}
+        const areaValue =
+            Factory.metricValue(
+                `${Math.round(
+                    areaKm2
+                ).toLocaleString()} km²`,
+                ViewportService
+                    .panel
+                    .bodyFontSize
+            );
 
-Volcanism:
-${region.geology.volcanism.toFixed(2)}
+        this.contentGrid.addControl(
+            areaLabel,
+            0,
+            0
+        );
 
-Island Density:
-${region.geology.islandDensity.toFixed(2)}
-`;
+        this.contentGrid.addControl(
+            areaValue,
+            0,
+            1
+        );
 
-        this.enterButton.isEnabled =
+        this.addMetricRow(
+            1,
+            "Temperature",
+            region.climate.temperature,
+            Colors.temperature
+        );
+
+        this.addMetricRow(
+            2,
+            "Moisture",
+            region.climate.moisture,
+            Colors.moisture
+        );
+
+        this.addMetricRow(
+            3,
+            "Volcanism",
+            region.geology.volcanism,
+            Colors.volcanism
+        );
+
+        this.addMetricRow(
+            4,
+            "Island Density",
+            region.geology.islandDensity,
+            Colors.islandDensity
+        );
+
+        this.startExpeditionButton.isEnabled =
             true;
 
         this.panel.isVisible =
             true;
+    }
+
+    public static dispose():
+        void {
+
+        this.startExpeditionHandler =
+            undefined;
+
+        this.selectedRegion =
+            null;
+
+        if (
+            this.panel
+        ) {
+
+            this.panel.isVisible =
+                false;
+        }
     }
 }

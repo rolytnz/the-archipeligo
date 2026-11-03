@@ -48,6 +48,11 @@ export class PlanetRenderer {
         string | null =
         null;
 
+    private static currentRenderMode:
+        RenderMode =
+            "regions";
+
+
     public static render(
         scene: BABYLON.Scene,
         planetData: PlanetGenerationResult,
@@ -58,10 +63,13 @@ export class PlanetRenderer {
             ) => void
     ): void {
 
+        this.currentRenderMode =
+            renderMode;
+
         const {
             mesh
         } = planetData;
-        
+
         const renderMesh =
             new BABYLON.Mesh(
                 "planet",
@@ -104,8 +112,6 @@ export class PlanetRenderer {
         );
 
         if (
-            renderMode ===
-            "regions" &&
             onRegionSelected
         ) {
 
@@ -121,13 +127,6 @@ export class PlanetRenderer {
             new BABYLON.StandardMaterial(
                 "planetMaterial",
                 scene
-            );
-
-        material.emissiveColor =
-            new BABYLON.Color3(
-                0.35,
-                0.35,
-                0.35
             );
 
         material.specularColor =
@@ -330,25 +329,19 @@ export class PlanetRenderer {
                         region,
                         renderMode
                     );
+            }
 
-                if (
-                    renderMode ===
-                        "regions" &&
-                    this.selectedRegionId ===
-                        region.id
-                ) {
+            if (
+                this.selectedRegionId ===
+                    region.id
+            ) {
 
-                    color = [
-
-                        1,
-
-                        1,
-
-                        0,
-
-                        1
-                    ];
-                }
+                color = [
+                    1,
+                    1,
+                    0,
+                    1
+                ];
             }
 
             colors.push(
@@ -1326,7 +1319,7 @@ export class PlanetRenderer {
         const colors =
             this.buildColors(
                 planetData,
-                "regions"
+                this.currentRenderMode
             );
 
         mesh.setVerticesData(
@@ -1334,7 +1327,7 @@ export class PlanetRenderer {
             colors
         );
     }
-
+    
     private static enableRegionPicking(
         scene: BABYLON.Scene,
         renderMesh: BABYLON.Mesh,
@@ -1395,26 +1388,43 @@ export class PlanetRenderer {
                     return;
                 }
 
-                const indexOffset =
-                    faceId * 3;
+        const indexOffset =
+            faceId * 3;
 
-                const cellId =
-                    mesh.indices[
-                        indexOffset
-                    ];
+        const cellId =
+            mesh.indices[
+                indexOffset
+            ];
 
-                const cell =
-                    mesh.cells[
-                        cellId
-                    ];
+        if (
+            cellId === undefined
+        )
+        {
 
-                const region =
-                    regions.find(
-                        (
-                            r: Region
-                        ) =>
-                            r.id === cell.regionId
-                    );
+            return;
+        }
+
+        const cell =
+            mesh.cells[
+                cellId
+            ];
+
+        if (
+            !cell
+        )
+        {
+
+            return;
+        }
+
+        const region =
+            regions.find(
+                (
+                    r: Region
+                ) =>
+                    r.id ===
+                    cell.regionId
+            );
 
                 if (
                     !region
@@ -1440,6 +1450,20 @@ export class PlanetRenderer {
                 );
             }
         );
+    }
+
+    public static setSelectedRegionId(
+        regionId: string | null
+    ): void {
+
+        this.selectedRegionId =
+            regionId;
+    }
+
+    public static getSelectedRegionId():
+        string | null {
+
+        return this.selectedRegionId;
     }
 
 }

@@ -2,48 +2,54 @@ import * as BABYLON
 from "@babylonjs/core";
 
 import {
-    WorldPosition,
     Logger
 }
 from "@archipeligo/shared";
 
 import type {
     Cell,
+    Game,
     PlanetGenerationResult,
+    PlanetViewState,
     Region,
-    GameSession
 }
 from "@archipeligo/shared";
 
 import type {
     RenderMode,
 }
-from "../renderers/RenderMode.js";
-
-import {
-    PlanetRenderer
-}
-from "../renderers/PlanetRenderer.js";
-
+from "@/renderers/index.js";
 
 import {
     GameplayRenderer,
+    PlanetRenderer
 }
-from "../renderers/GameplayRenderer.js";
+from "@/renderers/index.js";
 
 import {
-    RegionInfoPanel
+    RegionInfoPanel,
+    ViewportService
 }
-from "../ui/RegionInfoPanel.js";
+from "@/ui/index.js";
+
+import {
+    Colors,
+    Theme
+}
+from "@/styles/index.js";
 
 export function createScene(
     engine: BABYLON.Engine,
     canvas: HTMLCanvasElement,
     planetData: PlanetGenerationResult,
-    renderMode: RenderMode
+    renderMode: RenderMode,
+    planetViewState: PlanetViewState,
+    onRegionSelected?: (
+        region: Region
+    ) => void
 ): BABYLON.Scene {
 
-    function regionareaKm2(
+    function regionAreaKm2(
         planetData: PlanetGenerationResult,
         region: Region
     ): number {
@@ -68,8 +74,8 @@ export function createScene(
         const planetAreaKm2 =
             4 *
             Math.PI *
-            60000 *
-            60000;
+            planet.radiusKm *
+            planet.radiusKm;
 
         return (
             planetAreaKm2 *
@@ -78,12 +84,72 @@ export function createScene(
         totalCellCount;
     }
 
+    function getStartingCell(
+        region: Region,
+        cells: Cell[]
+    ): Cell {
+
+        const regionCells =
+            cells.filter(
+                (
+                    cell: Cell
+                ) =>
+                    cell.regionId ===
+                    region.id
+            );
+
+        const firstCell =
+            regionCells[0];
+
+        if (
+            !firstCell
+        ) {
+
+            throw new Error(
+                `Region '${region.id}' contains no cells.`
+            );
+        }
+
+        let closestCell =
+            firstCell;
+
+        let closestDistance =
+            closestCell.center.angularDistanceTo(
+                region.site
+            );
+
+        for (
+            const cell
+            of regionCells
+        ) {
+
+            const distance =
+                cell.center.angularDistanceTo(
+                    region.site
+                );
+
+            if (
+                distance <
+                closestDistance
+            ) {
+
+                closestDistance =
+                    distance;
+
+                closestCell =
+                    cell;
+            }
+        }
+
+        return closestCell;
+    }
+
     const scene =
         new BABYLON.Scene(
             engine
         );
 
-    RegionInfoPanel.initialize(
+    ViewportService.initialize(
         scene
     );
 
@@ -91,44 +157,91 @@ export function createScene(
         scene
     );
 
-    RegionInfoPanel.onEnterRegion(
-        region => {
+    RegionInfoPanel.onStartExpedition(
+        (
+            region: Region
+        ) => {
 
             Logger.info(
-                `Entering region ${region.id}`
+                `Starting expedition in region ${region.id}`
             );
 
-            const session:
-                GameSession = {
+            const startingCell =
+                getStartingCell(
+                    region,
+                    planetData.mesh.cells
+                );
 
-                    planetId:
-                        planetData.planet.id,
+            const exploredCells =
+                new Uint8Array(
+                    Math.ceil(
+                        planetData.mesh.cells.length /
+                        8
+                    )
+                );
 
-                    currentRegion:
-                        region,
+            const byteIndex =
+                Math.floor(
+                    startingCell.id /
+                    8
+                );
 
-                    renderOrigin:
-                        region.site,
+            const bitIndex =
+                startingCell.id %
+                8;
 
-                    playerPosition:
-                        region.site
-                };
+            const currentValue =
+                exploredCells[
+                    byteIndex
+                ];
+
+            if (
+                currentValue === undefined
+            ) {
+
+                throw new Error(
+                    `Invalid bitmap index ${byteIndex}`
+                );
+            }
+
+            exploredCells[
+                byteIndex
+            ] =
+                currentValue |
+                (
+                    1 << bitIndex
+                );
+
+            const game: Game = {
+
+                planetId:
+                    planetData.planet.id,
+
+                playerId:
+                    "player",
+
+                playerPosition:
+                    region.site,
+
+                currentCellId:
+                    startingCell.id,
+
+                exploredCells
+            };
+            
+            RegionInfoPanel.hide();
 
             GameplayRenderer.render(
                 scene,
-                session
+                game
             );
         }
     );
 
     scene.clearColor =
-        new BABYLON.Color4(
-            0.05,
-            0.07,
-            0.10,
-            1
+        Theme.toColor4(
+            Colors.background
         );
-
 
     const camera =
         new BABYLON.ArcRotateCamera(
@@ -139,12 +252,25 @@ export function createScene(
 
             Math.PI / 2.8,
 
-            3,
+            4,
 
             BABYLON.Vector3.Zero(),
 
             scene
         );
+
+    if (
+        planetViewState.camera
+    ) {
+        camera.alpha =
+            planetViewState.camera.alpha;
+
+        camera.beta =
+            planetViewState.camera.beta;
+
+        camera.radius =
+            planetViewState.camera.radius;
+    }
 
     camera.attachControl(
         canvas,
@@ -158,44 +284,45 @@ export function createScene(
         1.2;
 
     camera.upperRadiusLimit =
-        10;
+        4;
 
     camera.panningSensibility =
         0;
 
     const hemisphericLight =
         new BABYLON.HemisphericLight(
-
             "hemisphericLight",
-
             new BABYLON.Vector3(
-                1,
+                0,
                 1,
                 0
             ),
-
             scene
         );
 
     hemisphericLight.intensity =
-        1.0;
+        1.2;
 
-    const directionalLight =
-        new BABYLON.DirectionalLight(
-
-            "sun",
-
+    const fillLight =
+        new BABYLON.HemisphericLight(
+            "fillLight",
             new BABYLON.Vector3(
+                0,
                 -1,
-                -1,
-                -0.5
+                0
             ),
-
             scene
         );
 
-    directionalLight.intensity =
-        1.0;
+    fillLight.intensity =
+        0.7;
+
+    PlanetRenderer.setSelectedRegionId(
+        planetViewState
+            .selectedRegion
+            ?.id ??
+        null
+    );
 
     PlanetRenderer.render(
 
@@ -205,17 +332,23 @@ export function createScene(
 
         renderMode,
 
-        region => {
+        (
+            region: Region
+        ) => {
 
             Logger.info(
                 `Selected region ${region.name}`
             );
 
             const areaKm2 =
-                regionareaKm2(
+                regionAreaKm2(
                     planetData,
                     region
                 );
+
+            onRegionSelected?.(
+                region
+            );
 
             RegionInfoPanel.show(
                 region,
@@ -223,6 +356,28 @@ export function createScene(
             );
         }
     );
+
+    const mesh =
+        scene.getMeshByName(
+            "planet"
+        );
+
+    if (
+        mesh
+    ) {
+
+        mesh.rotation.x =
+            planetViewState
+                .planetRotation.x;
+
+        mesh.rotation.y =
+            planetViewState
+                .planetRotation.y;
+
+        mesh.rotation.z =
+            planetViewState
+                .planetRotation.z;
+    }
 
     scene.onBeforeRenderObservable
         .add(
@@ -233,7 +388,9 @@ export function createScene(
                         "planet"
                     );
 
-                if (mesh) {
+                if (
+                    mesh
+                ) {
 
                     mesh.rotation.y +=
                         0.0005;
@@ -243,4 +400,3 @@ export function createScene(
 
     return scene;
 }
-

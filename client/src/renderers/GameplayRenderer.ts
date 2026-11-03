@@ -2,7 +2,7 @@ import * as BABYLON
 from "@babylonjs/core";
 
 import type {
-    GameSession
+    Game
 }
 from "@archipeligo/shared";
 
@@ -10,7 +10,7 @@ export class GameplayRenderer {
 
     public static render(
         scene: BABYLON.Scene,
-        session: GameSession
+        session: Game
     ): void {
 
         this.clearScene(

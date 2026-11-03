@@ -1,0 +1,254 @@
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+:root {
+    color-scheme: light dark;
+
+    /* ui */
+
+    --bg-color: light-dark(rgba(255, 255, 255, 1), rgba(32, 32, 32, 1));
+    --text-color: light-dark(rgba(33, 51, 51, 1), rgba(197, 229, 229, 1));
+    --text-soft-color: light-dark(rgba(64, 76, 76, 1), rgba(177, 190, 190, 1));
+    --text-strong-color: light-dark(rgba(74, 74, 74, 1), rgba(187, 187, 187, 1));
+    --subtle-color: light-dark(rgba(243, 251, 251, 1), rgba(24, 39, 39, 1));
+    --border-color: light-dark(rgba(203, 237, 237, 1), rgba(0, 55, 55, 1));
+    --shadow-color: light-dark(rgba(126, 204, 204, 1), rgba(0, 0, 0, 1));
+    --input-color: light-dark(rgba(255, 255, 255, 1), rgba(28, 28, 28, 1));
+    --outline-color: light-dark(rgba(83, 208, 252, 1), rgba(51, 171, 210, 1));
+    --mark-color: light-dark(rgba(0, 144, 180, 0.08), rgba(30, 150, 187, 0.08));
+    --accent-color: light-dark(rgba(0, 144, 180, 1), rgba(30, 150, 187, 1));
+    --accent-bg-color: light-dark(rgba(0, 148, 185, 1), rgba(18, 107, 134, 1));
+    --accent-text-color: light-dark(rgba(255, 255, 255, 1), rgba(214, 225, 231, 1));
+    --accent-shadow-color: light-dark(rgba(46, 100, 121, 1), rgba(11, 33, 42, 1));
+    --accent-mark-color: light-dark(rgba(255, 255, 255, 0.08), rgba(214, 225, 231, 0.08));
+    --light-color: light-dark(rgba(231, 246, 255, 1), rgba(153, 221, 253, 1));
+    --dark-color: light-dark(rgba(33, 76, 92, 1), rgba(23, 57, 70, 1));
+
+    /* cartography */
+
+    --current-location-color: light-dark(rgb(220, 38, 38), rgb(255, 99, 99));
+    --discovered-island-color: light-dark(rgb(202, 138, 4), rgb(255, 215, 64));
+    --owned-island-color: light-dark(rgb(22, 163, 74), rgb(74, 222, 128));
+
+    /* core colours */
+
+    --temperature-color: light-dark(rgb(249, 115, 22), rgb(251, 146, 60));
+    --moisture-color: light-dark(rgb(37, 99, 235), rgb(96, 165, 250));
+    --volcanism-color: light-dark(rgb(185, 28, 28), rgb(248, 113, 113));
+    --island-density-color: light-dark(rgb(21, 128, 61), rgb(134, 239, 172));
+
+    /* future gameplay */
+
+    --habitability-color: light-dark(rgb(8, 145, 178), rgb(103, 232, 249));
+    --resource-color: light-dark(rgb(161, 98, 7), rgb(255, 235, 120));
+    --danger-color: light-dark(rgb(127, 29, 29), rgb(252, 165, 165));
+
+    /* ui-specific */
+
+    --gauge-background-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+
+
+    /* sizing */
+    --control-width: 220px;
+    --square-button-size: 30px;
+    --metric-row-height: 36px;
+    --panel-header-height: 40px;
+    --panel-footer-height: 50px;
+
+    /* spacing */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 20px;
+    --spacing-xl: 32px;
+
+    /* shape */
+    --button-radius: 6px;
+    --panel-radius: 10px;
+
+    /* borders */
+    --border-width: 1px;
+
+
+}
+
+:root[data-contrast="high"] {
+
+    /* ui */
+
+    --bg-color: light-dark(rgba(255, 255, 255, 1), rgba(32, 32, 32, 1));
+    --text-color: light-dark(rgba(21, 35, 35, 1), rgba(223, 243, 243, 1));
+    --text-soft-color: light-dark(rgba(27, 33, 33, 1), rgba(231, 241, 241, 1));
+    --text-strong-color: light-dark(rgba(74, 74, 74, 1), rgba(187, 187, 187, 1));
+    --subtle-color: light-dark(rgba(243, 251, 251, 1), rgba(24, 39, 39, 1));
+    --border-color: light-dark(rgba(133, 192, 192, 1), rgba(57, 86, 86, 1));
+    --shadow-color: light-dark(rgba(96, 168, 168, 1), rgba(0, 0, 0, 1));
+    --input-color: light-dark(rgba(255, 255, 255, 1), rgba(28, 28, 28, 1));
+    --outline-color: light-dark(rgba(41, 191, 237, 1), rgba(50, 167, 206, 1));
+    --mark-color: light-dark(rgba(0, 111, 140, 0.16), rgba(40, 189, 234, 0.16));
+    --accent-color: light-dark(rgba(0, 111, 140, 1), rgba(40, 189, 234, 1));
+    --accent-bg-color: light-dark(rgba(0, 114, 144, 1), rgba(13, 86, 109, 1));
+    --accent-text-color: light-dark(rgba(255, 255, 255, 1), rgba(235, 240, 243, 1));
+    --accent-shadow-color: light-dark(rgba(15, 41, 52, 1), rgba(0, 0, 0, 1));
+    --accent-mark-color: light-dark(rgba(255, 255, 255, 0.16), rgba(235, 240, 243, 0.16));
+    --light-color: light-dark(rgba(231, 246, 255, 1), rgba(196, 233, 254, 1));
+
+    /* cartography */
+
+    --current-location-color: light-dark(rgb(185, 28, 28), rgb(255, 128, 128));
+    --discovered-island-color: light-dark(rgb(161, 98, 7), rgb(255, 235, 120));
+    --owned-island-color: light-dark(rgb(21, 128, 61), rgb(134, 239, 172));
+
+    /* core colours */
+
+    --temperature-color: light-dark(rgb(255, 140, 0), rgb(255, 180, 0));
+    --moisture-color: light-dark(rgb(0, 128, 255), rgb(80, 200, 255));
+    --volcanism-color: light-dark(rgb(220, 38, 38), rgb(255, 110, 110));
+    --island-density-color: light-dark(rgb(22, 163, 74), rgb(144, 255, 144));
+
+    --habitability-color: light-dark(rgb(0, 170, 200), rgb(140, 255, 255));
+    --resource-color: light-dark(rgb(212, 140, 0), rgb(255, 245, 140));
+    --danger-color: light-dark(rgb(255, 64, 64), rgb(255, 180, 180));
+
+    --gauge-background-color: light-dark(rgba(0, 0, 0, 0.20), rgba(255, 255, 255, 0.20));
+}
+
+html,
+body,
+#app {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-family: sans-serif;
+}
+
+#renderCanvas {
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+#controls {
+    position: absolute;
+    top: var(--spacing-md);
+    left: var(--spacing-md);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: var(--control-width);
+    padding: var(--spacing-md);
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--panel-radius);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+#accessibilityControls {
+    position: absolute;
+    bottom: var(--spacing-md);
+    left: var(--spacing-md);
+    z-index: 100;
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-xs);
+}
+
+button,
+select {
+    padding: 8px;
+    border-radius: var(--button-radius);
+    border: 1px solid var(--border-color);
+    background: var(--input-color);
+    color: var(--text-color);
+}
+
+button {
+    cursor: pointer;
+}
+
+#loadPlanetButton,
+#generatePlanetButton {
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border: none;
+}
+
+#loadPlanetButton:hover,
+#generatePlanetButton:hover {
+    background: var(--accent-bg-color);
+}
+
+.iconButton{
+    width:32px;
+    height:32px;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--subtle-color);
+    color:var(--text-color);
+    border:1px solid var(--border-color);
+    border-radius:var(--button-radius);
+    cursor:pointer;
+    box-shadow:0 2px 4px var(--shadow-color);
+}
+
+.iconButton:hover {
+    background: var(--mark-color);
+    border-color: var(--outline-color);
+}
+
+.iconButton.active {
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border-color: var(--accent-color);
+}
+
+.iconButton i {
+    font-size: 14px;
+}
+
+#stats {
+    white-space: pre-line;
+    font-size: 0.9rem;
+    color: var(--text-soft-color);
+}
+
+#planetGenerationProgress {
+    color: var(--text-color);
+}
+
+@media (max-width:768px) {
+
+    #controls {
+        top: var(--spacing-sm);
+        left: var(--spacing-sm);
+    }
+
+    #accessibilityControls {
+
+        position: fixed;
+
+        top: auto;
+        bottom: var(--spacing-sm);
+
+        right: var(--spacing-sm);
+
+        display: flex;
+
+        flex-direction: column;
+
+        gap: var(--spacing-sm);
+    }
+}

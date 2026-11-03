@@ -6,142 +6,87 @@
 
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>
         Archipeligo
     </title>
 
-    <style>
-
-        html,
-        body {
-
-            margin: 0;
-
-            padding: 0;
-
-            width: 100%;
-
-            height: 100%;
-
-            overflow: hidden;
-
-            font-family: sans-serif;
-        }
-
-        #renderCanvas {
-
-            width: 100%;
-
-            height: 100%;
-
-            touch-action: none;
-        }
-
-        #controls {
-
-            position: absolute;
-
-            top: 10px;
-
-            left: 10px;
-
-            z-index: 100;
-
-            display: flex;
-
-            flex-direction: column;
-
-            gap: 8px;
-
-            padding: 12px;
-
-            background: rgba(
-                0,
-                0,
-                0,
-                0.7
-            );
-
-            color: white;
-
-            border-radius: 8px;
-
-            min-width: 220px;
-        }
-
-        button,
-        select {
-
-            padding: 8px;
-
-            border: none;
-
-            border-radius: 4px;
-        }
-
-        button {
-
-            cursor: pointer;
-        }
-
-        #stats {
-
-            white-space: pre-line;
-
-            font-size: 0.9rem;
-        }
-
-    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="./src/styles/archipeligo.css">
 
 </head>
 
 <body>
 
-    <div id="controls">
+    <div id="app">
 
-        <select
-            id="planetSelect">
-        </select>
+        <div id="controls">
 
-        <button
-            id="loadPlanetButton">
-            Load Selected Planet
-        </button>
+            <select id="planetSelect">
+            </select>
 
-        <button
-            id="generatePlanetButton">
-            Generate Planet
-        </button>
+            <button id="loadPlanetButton">
 
-        <select
-            id="renderMode">
+                Load Selected Planet
 
-        </select>
+            </button>
 
-        <div
-            id="stats">
+            <button id="generatePlanetButton">
 
-            No planet generated.
+                Generate Planet
+
+            </button>
+
+            <select id="renderMode">
+            </select>
+
+            <div id="stats">
+
+                No planet generated.
+
+            </div>
+
+            <div id="planetGenerationProgress">
+            </div>
 
         </div>
 
-        <div id="planetGenerationProgress"></div>
-    
+        <div
+            id="accessibilityControls">
+
+            <button
+                id="themeToggleButton"
+                class="iconButton"
+                aria-label="Toggle dark mode"
+                aria-pressed="false">
+
+                <i
+                    class="fa-regular fa-moon">
+                </i>
+
+            </button>
+
+            <button
+                id="contrastToggleButton"
+                class="iconButton"
+                aria-label="Toggle high contrast mode"
+                aria-pressed="false">
+
+                <i
+                    class="fa-solid fa-circle-half-stroke">
+                </i>
+
+            </button>
+
+        </div>
+
+        <canvas id="renderCanvas">
+        </canvas>
+
     </div>
 
-    <canvas
-        id="renderCanvas">
-
-    </canvas>
-
-    <script
-        type="module"
-        src="./src/main.ts">
-
+    <script type="module" src="./src/main.ts">
     </script>
 
 </body>

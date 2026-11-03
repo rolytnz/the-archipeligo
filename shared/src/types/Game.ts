@@ -4,8 +4,9 @@
 */
 
 import type {
-    WorldPosition 
-} from "../models/WorldPosition.js";
+    WorldPosition
+}
+from "../models/index.js";
 
 export interface Game {
 

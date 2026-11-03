@@ -4,52 +4,81 @@ from "@babylonjs/core";
 
 //shared
 import type {
+    Game,
     Planet,
-    PlanetGenerationResult
+    PlanetGenerationResult,
+    PlanetViewState,
+    Region
 }
 from "@archipeligo/shared";
 
 import {
     Logger,
-    LogLevel
+    LogLevel,
 }
 from "@archipeligo/shared";
+
+Logger.setLevel(
+    LogLevel.Debug
+);
 
 //local
 import type {
     RenderMode
 }
-from "@/renderers";
+from "@/renderers/index.js";
 
 import {
     isRenderMode,
     getRenderModeLabel,
     getRenderModes
 }
-from "@/renderers";
+from "@/renderers/index.js";
 
 import {
     createScene
 }
-from "@/scenes";
+from "@/scenes/index.js";
 
 import {
     ProgressClientService,
     ProgressTrackingService
 }
-from "@/services";
+from "@/services/index.js";
 
 import {
     ProgressWidget
 }
-from "@/ui";
+from "@/ui/index.js";
 
-//set logger level
-Logger.setLevel(
-    LogLevel.Debug
-);
+import {
+    Theme
+}
+from "@/styles/index.js";
 
+Theme.initialize();
+
+const planetViewState:
+    PlanetViewState = {
+
+        camera: null,
+
+        planetRotation: {
+
+            x: 0,
+
+            y: 0,
+
+            z: 0
+        },
+
+        selectedRegion: null
+    };
+
+//
 //start
+//
+
 const canvas =
     document.getElementById(
         "renderCanvas"
@@ -84,7 +113,7 @@ const planetGenerationContainer =
     document.getElementById(
         "planetGenerationProgress"
     ) as HTMLDivElement;
-
+    
 const planetGenerationWidget =
     new ProgressWidget(
         planetGenerationContainer
@@ -164,6 +193,51 @@ function rebuildScene():
         return;
     }
 
+    const camera =
+        scene?.getCameraByName(
+            "camera"
+        );
+
+    if (
+        camera instanceof
+        BABYLON.ArcRotateCamera
+    ) {
+
+        planetViewState.camera = {
+
+            alpha:
+                camera.alpha,
+
+            beta:
+                camera.beta,
+
+            radius:
+                camera.radius
+        };
+    }
+
+    const planet =
+        scene?.getMeshByName(
+            "planet"
+        );
+
+    if (
+        planet
+    ) {
+
+        planetViewState.planetRotation = {
+
+            x:
+                planet.rotation.x,
+
+            y:
+                planet.rotation.y,
+
+            z:
+                planet.rotation.z
+        };
+    }
+
     scene?.dispose();
 
     scene =
@@ -171,9 +245,17 @@ function rebuildScene():
             engine,
             canvas,
             currentPlanet,
-            getRenderMode()
+            getRenderMode(),
+            planetViewState,
+            (
+                region: Region
+            ) => {
+
+                planetViewState.selectedRegion =
+                    region;
+            }
         );
-}
+    }
 
 function updateStats():
     void {
@@ -479,3 +561,115 @@ void refreshPlanetList()
                 "Failed to load planet list.";
         }
     );
+
+async function loadGame(
+    planetId: string
+): Promise<Game | null> {
+
+    const response =
+        await fetch(
+            `/api/game/${planetId}`
+        );
+
+    if (
+        response.status === 404
+    ) {
+
+        return null;
+    }
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const game: Game =
+        await response.json();
+
+    return game;
+}
+
+async function createGame(
+    planetId: string
+): Promise<Game> {
+
+    const response =
+        await fetch(
+            `/api/game/${planetId}`,
+            {
+                method: "POST"
+            }
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    return await response.json() as Game;
+}
+
+async function restartGame(
+    planetId: string
+): Promise<Game> {
+
+    const response =
+        await fetch(
+            `/api/game/${planetId}`,
+            {
+                method: "PUT"
+            }
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const game: Game =
+        await response.json();
+
+    return game;
+}
+
+
+function countExploredCells(
+    bitmap: Uint8Array
+): number {
+
+    let count = 0;
+
+    for (
+        const value
+        of bitmap
+    ) {
+
+        let bits =
+            value;
+
+        while (
+            bits !== 0
+        ) {
+
+            count +=
+                bits & 1;
+
+            bits >>=
+                1;
+        }
+    }
+
+    return count;
+}
