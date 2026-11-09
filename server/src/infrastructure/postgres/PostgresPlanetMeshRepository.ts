@@ -164,9 +164,7 @@ implements IPlanetMeshRepository {
                 ]
             );
 
-        return (
-            result.rowCount ?? 0
-        ) > 0;
+        return result.rows.length > 0;
     }
 
     public async delete(

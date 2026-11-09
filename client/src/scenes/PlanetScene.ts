@@ -5,10 +5,9 @@ import {
     Logger
 }
 from "@archipeligo/shared";
-
+ 
 import type {
     Cell,
-    Game,
     PlanetGenerationResult,
     PlanetViewState,
     Region,
@@ -21,12 +20,12 @@ import type {
 from "@/renderers/index.js";
 
 import {
-    GameplayRenderer,
     PlanetRenderer
 }
 from "@/renderers/index.js";
 
 import {
+    CartographicInfoPanel,
     RegionInfoPanel,
     ViewportService
 }
@@ -38,15 +37,27 @@ import {
 }
 from "@/styles/index.js";
 
+export interface PlanetSceneEvents {
+
+    onRegionSelected?: (
+        region: Region
+    ) => void;
+
+    onStartExpedition?: (
+        region: Region
+    ) => void;
+
+    onContinueExpedition?: () => void;
+
+}
+
 export function createScene(
     engine: BABYLON.Engine,
     canvas: HTMLCanvasElement,
     planetData: PlanetGenerationResult,
     renderMode: RenderMode,
     planetViewState: PlanetViewState,
-    onRegionSelected?: (
-        region: Region
-    ) => void
+    events?: PlanetSceneEvents
 ): BABYLON.Scene {
 
     function regionAreaKm2(
@@ -84,66 +95,6 @@ export function createScene(
         totalCellCount;
     }
 
-    function getStartingCell(
-        region: Region,
-        cells: Cell[]
-    ): Cell {
-
-        const regionCells =
-            cells.filter(
-                (
-                    cell: Cell
-                ) =>
-                    cell.regionId ===
-                    region.id
-            );
-
-        const firstCell =
-            regionCells[0];
-
-        if (
-            !firstCell
-        ) {
-
-            throw new Error(
-                `Region '${region.id}' contains no cells.`
-            );
-        }
-
-        let closestCell =
-            firstCell;
-
-        let closestDistance =
-            closestCell.center.angularDistanceTo(
-                region.site
-            );
-
-        for (
-            const cell
-            of regionCells
-        ) {
-
-            const distance =
-                cell.center.angularDistanceTo(
-                    region.site
-                );
-
-            if (
-                distance <
-                closestDistance
-            ) {
-
-                closestDistance =
-                    distance;
-
-                closestCell =
-                    cell;
-            }
-        }
-
-        return closestCell;
-    }
-
     const scene =
         new BABYLON.Scene(
             engine
@@ -157,86 +108,59 @@ export function createScene(
         scene
     );
 
-    RegionInfoPanel.onStartExpedition(
-        (
-            region: Region
-        ) => {
+    const game =
+        planetViewState.activeGame;
 
-            Logger.info(
-                `Starting expedition in region ${region.id}`
+    if (
+        game
+    ) {
+
+        CartographicInfoPanel.initialize(
+            scene
+        );
+
+        CartographicInfoPanel
+            .onContinueExpedition(
+                () => {
+
+                    events
+                        ?.onContinueExpedition
+                        ?.();
+                }
             );
 
-            const startingCell =
-                getStartingCell(
-                    region,
-                    planetData.mesh.cells
+        const currentCell =
+            planetData.mesh.cells[
+                game.currentCellId
+            ];
+
+        if (
+            currentCell
+        ) {
+
+            const currentRegion =
+                planetData.regions.find(
+                    (
+                        region: Region
+                    ) =>
+                        region.id ===
+                        currentCell.regionId
                 );
 
-            const exploredCells =
-                new Uint8Array(
-                    Math.ceil(
-                        planetData.mesh.cells.length /
-                        8
-                    )
-                );
+            CartographicInfoPanel.show(
 
-            const byteIndex =
-                Math.floor(
-                    startingCell.id /
-                    8
-                );
+                currentRegion?.name ??
+                "Unknown",
 
-            const bitIndex =
-                startingCell.id %
-                8;
+                `${game.playerPosition.bearing.toFixed( 2 )}°, ` +
+                `${game.playerPosition.elevation.toFixed( 2 )}°`,
 
-            const currentValue =
-                exploredCells[
-                    byteIndex
-                ];
+                0,
 
-            if (
-                currentValue === undefined
-            ) {
-
-                throw new Error(
-                    `Invalid bitmap index ${byteIndex}`
-                );
-            }
-
-            exploredCells[
-                byteIndex
-            ] =
-                currentValue |
-                (
-                    1 << bitIndex
-                );
-
-            const game: Game = {
-
-                planetId:
-                    planetData.planet.id,
-
-                playerId:
-                    "player",
-
-                playerPosition:
-                    region.site,
-
-                currentCellId:
-                    startingCell.id,
-
-                exploredCells
-            };
-            
-            RegionInfoPanel.hide();
-
-            GameplayRenderer.render(
-                scene,
-                game
+                0
             );
         }
-    );
+    }
 
     scene.clearColor =
         Theme.toColor4(
@@ -332,6 +256,8 @@ export function createScene(
 
         renderMode,
 
+        planetViewState,
+
         (
             region: Region
         ) => {
@@ -346,7 +272,7 @@ export function createScene(
                     region
                 );
 
-            onRegionSelected?.(
+            events?.onRegionSelected?.(
                 region
             );
 

@@ -16,12 +16,11 @@ from "@/world/repositories/index.js";
 import {
     DatabaseFactory
 }
-from "../DatabaseFactory.js";
+from "../index.js";
 
 //
 //start
 //
-
 
 export class PostgresGameRepository
 implements IGameRepository {
@@ -138,33 +137,9 @@ implements IGameRepository {
                 return null;
             }
 
-            const row =
-                result.rows[0];
-
-            return {
-
-                planetId:
-                    row.planet_id,
-
-                playerId:
-                    row.player_id,
-
-                playerPosition:
-                    new WorldPosition(
-
-                        row.player_bearing,
-
-                        row.player_elevation
-                    ),
-
-                currentCellId:
-                    row.current_cell_id,
-
-                exploredCells:
-                    new Uint8Array(
-                        row.explored_cells
-                    )
-            };
+            return this.toGame(
+                result.rows[0]
+            );
         }
         finally {
 
@@ -196,9 +171,7 @@ implements IGameRepository {
                 ]
             );
 
-        return (
-            result.rowCount ?? 0
-        ) > 0;
+        return result.rows.length > 0;
     }
 
     public async delete(
@@ -223,5 +196,63 @@ implements IGameRepository {
                 playerId
             ]
         );
+    }
+
+    public async listForPlayer(
+        playerId: string
+    ): Promise<Game[]> {
+
+        const pool =
+            DatabaseFactory.getPool();
+
+        const result =
+            await pool.query(
+                `
+                select *
+                from game
+                where player_id = $1
+                order by updated_at desc
+                `,
+                [
+                    playerId
+                ]
+            );
+
+        return result.rows.map(
+            row =>
+                this.toGame(
+                    row
+                )
+        );
+    }
+
+    private toGame(
+        row: any
+    ): Game {
+
+        return {
+
+            planetId:
+                row.planet_id,
+
+            playerId:
+                row.player_id,
+
+            playerPosition:
+                new WorldPosition(
+
+                    row.player_bearing,
+
+                    row.player_elevation
+                ),
+
+            currentCellId:
+                row.current_cell_id,
+
+            exploredCells:
+                new Uint8Array(
+                    row.explored_cells
+                )
+        };
     }
 }

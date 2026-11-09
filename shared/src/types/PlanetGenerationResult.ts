@@ -3,7 +3,7 @@ import type {
     PlanetMesh,
     Region
 }
-from "@archipeligo/shared";
+from "./index.js";
 
 export interface PlanetGenerationResult {
 

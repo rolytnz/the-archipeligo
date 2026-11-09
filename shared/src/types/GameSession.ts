@@ -1,8 +1,12 @@
 import {
     Cell,
+}
+from "./index.js";
+
+import {
     WorldPosition
 }
-from "@archipeligo/shared";
+from "../models/index.js";
 
 export interface GameSession {
 

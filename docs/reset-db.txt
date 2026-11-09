@@ -16,12 +16,34 @@ on game_travel;
 
 drop function if exists prune_game_travel();
 
+drop table if exists player_profile cascade;
 drop table if exists game_travel cascade;
 drop table if exists game cascade;
 drop table if exists planet_mesh cascade;
 drop table if exists cell cascade;
 drop table if exists region cascade;
 drop table if exists planet cascade;
+
+create table player_profile
+(
+    id varchar
+        primary key,
+
+    display_name varchar
+        not null,
+
+    contacts jsonb
+        not null
+        default '[]'::jsonb,
+
+    expedition_planet_ids jsonb
+        not null
+        default '[]'::jsonb,
+
+    created_at timestamptz
+        not null
+        default now()
+);
 
 create table planet
 (
@@ -296,9 +318,7 @@ language plpgsql
 as
 $$
 declare
-
     max_history constant integer := 1000;
-
 begin
 
     delete
@@ -328,3 +348,18 @@ after insert
 on game_travel
 for each row
 execute function prune_game_travel();
+
+insert into player_profile
+(
+    id,
+    display_name,
+    contacts,
+    expedition_planet_ids
+)
+values
+(
+    'default',
+    'Player',
+    '[]'::jsonb,
+    '[]'::jsonb
+);

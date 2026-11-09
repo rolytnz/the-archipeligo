@@ -35,14 +35,24 @@ export class RegionInfoPanel {
     private static contentGrid:
         GUI.Grid;
 
-    private static startExpeditionButton:
+    private static expeditionButton:
         GUI.Button;
 
+    
     private static selectedRegion:
         Region | null =
         null;
 
-    private static startExpeditionHandler:
+    public static showStartExpeditionButton():
+        void {
+
+        Factory.setButtonText(
+            this.expeditionButton,
+            "Start Expedition"
+        );
+    }
+
+    private static expeditionHandler:
         ((
             region: Region
         ) => void) |
@@ -233,52 +243,41 @@ export class RegionInfoPanel {
             this.contentGrid
         );
 
-        //
-        // Start Expedition Button
-        //
+        // start Expedition Button
 
-        this.startExpeditionButton =
+        this.expeditionButton =
             Factory.primaryButton(
-                "startExpedition",
+                "expeditionButton",
                 "Start Expedition"
             );
 
-        this.startExpeditionButton.width =
-            layout.buttonWidth;
+        Factory.configurePanelActionButton(
+            this.expeditionButton,
+            layout.buttonWidth,
+            layout.buttonHeight
+        );
 
-        this.startExpeditionButton.height =
-            layout.buttonHeight;
-
-        this.startExpeditionButton.isEnabled =
-            false;
-
-        this.startExpeditionButton.horizontalAlignment =
-            GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
-
-        this.startExpeditionButton.verticalAlignment =
-            GUI.Control.VERTICAL_ALIGNMENT_CENTER;
-
-        this.startExpeditionButton
+        this.expeditionButton
             .onPointerClickObservable
             .add(
                 () => {
 
                     if (
                         !this.selectedRegion ||
-                        !this.startExpeditionHandler
+                        !this.expeditionHandler
                     ) {
 
                         return;
                     }
 
-                    this.startExpeditionHandler(
+                    this.expeditionHandler(
                         this.selectedRegion
                     );
                 }
             );
 
         grid.addControl(
-            this.startExpeditionButton,
+            this.expeditionButton,
             2,
             0
         );
@@ -291,15 +290,10 @@ export class RegionInfoPanel {
             ) => void
     ): void {
 
-        this.startExpeditionHandler =
+        this.expeditionHandler =
             handler;
-    }
 
-    public static clearStartExpeditionHandler():
-        void {
-
-        this.startExpeditionHandler =
-            undefined;
+        this.showStartExpeditionButton();
     }
 
     public static hide():
@@ -313,22 +307,6 @@ export class RegionInfoPanel {
         region: Region,
         areaKm2: number
     ): void {
-
-console.log(
-    Colors.temperature
-);
-
-console.log(
-    Colors.moisture
-);
-
-console.log(
-    Colors.volcanism
-);
-
-console.log(
-    Colors.islandDensity
-);
 
         this.selectedRegion =
             region;
@@ -396,9 +374,12 @@ console.log(
             Colors.islandDensity
         );
 
-        this.startExpeditionButton.isEnabled =
+        this.expeditionButton.isVisible =
             true;
 
+        this.expeditionButton.isEnabled =
+            true;
+        
         this.panel.isVisible =
             true;
     }
@@ -406,7 +387,7 @@ console.log(
     public static dispose():
         void {
 
-        this.startExpeditionHandler =
+        this.expeditionHandler =
             undefined;
 
         this.selectedRegion =

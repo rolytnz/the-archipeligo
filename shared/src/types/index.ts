@@ -1,12 +1,13 @@
-//classes
-export * from "./PlanetMesh.js";
-export * from "./Region.js";
+
+export * from "./Cell.js";
+export * from "./Game.js";
+export * from "./GameSession.js";
 export * from "./Island.js";
 export * from "./Cell.js";
+export * from "./PlanetMesh.js";
+export * from "./Region.js";
 export * from "./TravelEntry.js";
-export * from "./GameSession.js";
-export * from "./Game.js";
-//types
+
 export type * from "./CameraState.ts";
 export type * from "./Planet.js";
 export type * from "./PlanetGenerationResult.js";

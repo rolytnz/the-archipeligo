@@ -1,9 +1,14 @@
 import type {
+    Game,
     CameraState,
     Region,
+}
+from "./index.js";
+
+import type {
     Vector3
 }
-from "@archipeligo/shared";
+from "../math/index.js";
 
 export interface PlanetViewState {
 
@@ -11,8 +16,11 @@ export interface PlanetViewState {
         CameraState | null;
 
     planetRotation:
-      Vector3;
+        Vector3;
 
     selectedRegion:
         Region | null;
+
+    activeGame:
+        Game | null;
 }

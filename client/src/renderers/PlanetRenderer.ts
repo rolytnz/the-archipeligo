@@ -14,8 +14,10 @@ import {
 from "@archipeligo/shared";
 
 import type {
+    Game,
     Region,
-    PlanetGenerationResult
+    PlanetGenerationResult,
+    PlanetViewState
 }
 from "@archipeligo/shared";
 
@@ -57,6 +59,7 @@ export class PlanetRenderer {
         scene: BABYLON.Scene,
         planetData: PlanetGenerationResult,
         renderMode: RenderMode,
+        planetViewState: PlanetViewState,
         onRegionSelected?:
             (
                 region: Region
@@ -104,7 +107,8 @@ export class PlanetRenderer {
         vertexData.colors =
             this.buildColors(
                 planetData,
-                renderMode
+                renderMode,
+                planetViewState
             );
 
         vertexData.applyToMesh(
@@ -119,6 +123,7 @@ export class PlanetRenderer {
                 scene,
                 renderMesh,
                 planetData,
+                planetViewState,
                 onRegionSelected
             );
         }
@@ -255,7 +260,8 @@ export class PlanetRenderer {
 
     private static buildColors(
         planetData: PlanetGenerationResult,
-        renderMode: RenderMode
+        renderMode: RenderMode,
+        planetViewState: PlanetViewState,
     ): number[] {
 
         const {
@@ -320,6 +326,17 @@ export class PlanetRenderer {
                 color =
                     this.oceanColor(
                         blendedVolcanism
+                    );
+            }
+
+                        else if (
+                renderMode === "cartographic"
+            )
+            {
+                color =
+                    this.getCartographicColor(
+                        cellId,
+                        planetViewState
                     );
             }
             else {
@@ -1015,6 +1032,88 @@ export class PlanetRenderer {
         }
     }
 
+    private static getCartographicColor(
+        cellId: number,
+        planetViewState: PlanetViewState
+    ): Color {
+
+        const game =
+            planetViewState.activeGame;
+
+        if (
+            !game
+        ) {
+            return [
+                0.1,
+                0.1,
+                0.1,
+                1
+            ];
+        }
+
+        if (
+            cellId ===
+            game.currentCellId
+        ) {
+            return [
+                1,
+                0.85,
+                0,
+                1
+            ];
+        }
+
+        const explored =
+            this.isExplored(
+                game,
+                cellId
+            );
+
+        if (
+            explored
+        ) {
+            return [
+                0.25,
+                0.45,
+                0.75,
+                1
+            ];
+        }
+
+        return [
+            0.05,
+            0.05,
+            0.05,
+            1
+        ];
+    }
+
+    private static isExplored(
+        game: Game,
+        cellId: number
+    ): boolean {
+
+        const byteIndex =
+            Math.floor(
+                cellId / 8
+            );
+
+        const bitIndex =
+            cellId % 8;
+
+        if (
+            byteIndex >=
+            game.exploredCells.length
+        ) {
+            return false;
+        }
+
+        return (
+            ( game.exploredCells[ byteIndex ] ?? 0 ) &
+            ( 1 << bitIndex )
+        ) !== 0;
+    }
+
     private static storminess(
         region: Region
     ): number {
@@ -1313,13 +1412,15 @@ export class PlanetRenderer {
 
     private static refreshColors(
         mesh: BABYLON.Mesh,
-        planetData: PlanetGenerationResult
+        planetData: PlanetGenerationResult,
+        planetViewState: PlanetViewState
     ): void {
 
         const colors =
             this.buildColors(
                 planetData,
-                this.currentRenderMode
+                this.currentRenderMode,
+                planetViewState
             );
 
         mesh.setVerticesData(
@@ -1332,6 +1433,7 @@ export class PlanetRenderer {
         scene: BABYLON.Scene,
         renderMesh: BABYLON.Mesh,
         planetData: PlanetGenerationResult,
+        planetViewState: PlanetViewState,
         onRegionSelected:
             (
                 region: Region
@@ -1442,7 +1544,8 @@ export class PlanetRenderer {
 
                 this.refreshColors(
                         renderMesh,
-                        planetData
+                        planetData,
+                        planetViewState
                     );
 
                 onRegionSelected(

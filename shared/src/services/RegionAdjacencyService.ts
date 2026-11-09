@@ -1,12 +1,8 @@
 import type {
-    Cell
-}
-from "../types/Cell.js";
-
-import type {
+    Cell,
     RegionGraph
 }
-from "../types/RegionGraph.js";
+from "../types/index.js";
 
 export interface RegionAdjacencyService {
 

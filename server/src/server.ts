@@ -10,14 +10,15 @@ from "@fastify/static";
 import {
     PlanetGenerator,
 }
-from "./world/generators/PlanetGenerator.js";
+from "@/world/generators/index.js";
 
 import {
-    PostgresPlanetRepository,
-    PostgresRegionRepository,
     PostgresCellRepository,
-    PostgresPlanetMeshRepository,
     PostgresGameRepository,
+    PostgresPlanetRepository,
+    PostgresPlanetMeshRepository,
+    PostgresPlayerProfileRepository,
+    PostgresRegionRepository,
     PostgresTravelRepository
 }
 from "@/infrastructure/postgres/index.js";
@@ -25,7 +26,7 @@ from "@/infrastructure/postgres/index.js";
 import {
     DatabaseFactory
 }
-from "./infrastructure/DatabaseFactory.js";
+from "@/infrastructure/index.js";
 
 import {
     PlanetGenerationWorkerService
@@ -33,11 +34,21 @@ import {
 from "@/services/index.js";
 
 import {
+    DEFAULT_PLAYER_PROFILE,
     Logger,
     LogLevel,
+    PlayerProfileService,
     ProgressService
 }
 from "@archipeligo/shared";
+
+import type {
+    Cell,
+    Game,
+    Region
+}
+from "@archipeligo/shared";
+
 
 //
 //start
@@ -68,23 +79,73 @@ function serializeForJson(
     );
 }
 
-const fastify =
-    Fastify({
+function getStartingCell(
+    region: Region,
+    cells: Cell[]
+): Cell {
 
-        logger: true,
+    const regionCells =
+        cells.filter(
+            (
+                cell: Cell
+            ) =>
+                cell.regionId ===
+                region.id
+        );
 
-        bodyLimit:
-            100 * 1024 * 1024
-    });
+    const firstCell =
+        regionCells[0];
 
+    if (
+        !firstCell
+    ) {
+
+        throw new Error(
+            `Region '${region.id}' contains no cells.`
+        );
+    }
+
+    let closestCell =
+        firstCell;
+
+    let closestDistance =
+        closestCell.center.angularDistanceTo(
+            region.site
+        );
+
+    for (
+        const cell
+        of regionCells
+    ) {
+
+        const distance =
+            cell.center.angularDistanceTo(
+                region.site
+            );
+
+        if (
+            distance <
+            closestDistance
+        ) {
+
+            closestDistance =
+                distance;
+
+            closestCell =
+                cell;
+        }
+    }
+
+    return closestCell;
+}
+
+
+
+// not database
 const planetGenerator =
     new PlanetGenerator();
 
-const planetRepository =
-    new PostgresPlanetRepository();
-
-const regionRepository =
-    new PostgresRegionRepository();
+// database
 
 const cellRepository =
     new PostgresCellRepository();
@@ -95,14 +156,31 @@ const meshRepository =
 const gameRepository =
     new PostgresGameRepository();
 
+const planetRepository =
+    new PostgresPlanetRepository();
+    
+const playerRepository =
+    new PostgresPlayerProfileRepository();
+
+const regionRepository =
+    new PostgresRegionRepository();
+
 const travelRepository =
     new PostgresTravelRepository();
 
-    const progressService =
-    new ProgressService()
-//
+const progressService =
+    new ProgressService();
+
+const fastify =
+    Fastify({
+
+        logger: true,
+
+        bodyLimit:
+            100 * 1024 * 1024
+    });
+
 // Generate + Save Planet
-//
 
 fastify.get(
     "/api/planet",
@@ -250,6 +328,7 @@ fastify.get(
     }
 );
 
+//load list of planets
 fastify.get(
     "/api/planets",
     async (
@@ -289,6 +368,7 @@ fastify.get(
     }
 );
 
+// load a specific planet
 fastify.get(
     "/api/planet/:id",
     async (
@@ -398,9 +478,19 @@ fastify.get(
 );
 
 //
-// Health Check
+// Current player profile
 //
+fastify.get(
+    "/api/profile",
+    async () => {
 
+        return serializeForJson(
+            PlayerProfileService.current
+        );
+    }
+);
+
+//api health check
 fastify.get(
     "/api/health",
     async () => {
@@ -412,10 +502,282 @@ fastify.get(
     }
 );
 
-//
-// Progress Bar
-//
+fastify.get(
+    "/api/game/:planetId/:playerId",
+    async (
+        request,
+        reply
+    ) => {
 
+        try {
+
+            const {
+                planetId,
+                playerId,
+            } =
+                request.params as {
+
+                    planetId: string;
+
+                    playerId: string;
+                };
+
+            const game =
+                await gameRepository.load(
+                    planetId,
+                    playerId
+                );
+
+            if (
+                !game
+            ) {
+
+                return reply
+                    .status(404)
+                    .send();
+            }
+
+            return serializeForJson(
+                game
+            );
+        }
+        catch (
+            error
+        ) {
+
+            Logger.error(
+                "Failed to load game."
+            );
+
+            Logger.error(
+                error
+            );
+
+            return reply
+                .status(500)
+                .send({
+
+                    message:
+                        "Failed to load game."
+                });
+        }
+    }
+);
+
+fastify.post(
+    "/api/game/:planetId/:playerId",
+    async (
+        request,
+        reply
+    ) => {
+
+        try {
+
+            const {
+                planetId,
+                playerId,
+            } =
+                request.params as {
+
+                    planetId: string;
+
+                    playerId: string;
+                };
+        
+            const {
+                regionId
+            } =
+                request.body as {
+
+                    regionId: string;
+                };
+
+            Logger.info(
+                `Creating game for player '${playerId}' on planet '${planetId}' in region '${regionId}'.`
+            );
+
+            const exists =
+                await gameRepository.exists(
+                    planetId,
+                    playerId
+                );
+
+            if (
+                exists
+            ) {
+
+                return reply
+                    .status(409)
+                    .send({
+
+                        message:
+                            "Expedition already exists."
+                    });
+            }
+
+            const regions =
+                await regionRepository.loadAll(
+                    planetId
+                );
+
+            const region =
+                regions.find(
+                    (
+                        item: Region
+                    ) =>
+                        item.id ===
+                        regionId
+                );
+
+            if (
+                !region
+            ) {
+
+                return reply
+                    .status(404)
+                    .send({
+
+                        message:
+                            "Region not found."
+                    });
+            }
+
+            const cells =
+                await cellRepository.loadAll(
+                    planetId
+                );
+
+            const startingCell =
+                getStartingCell(
+                    region,
+                    cells
+                );
+
+            const exploredCells =
+                new Uint8Array(
+                    Math.ceil(
+                        cells.length /
+                        8
+                    )
+                );
+
+            const byteIndex =
+                Math.floor(
+                    startingCell.id /
+                    8
+                );
+
+            const bitIndex =
+                startingCell.id %
+                8;
+
+            const currentValue =
+                exploredCells[
+                    byteIndex
+                ];
+
+            if (
+                currentValue === undefined
+            ) {
+
+                throw new Error(
+                    `Invalid bitmap index ${byteIndex}`
+                );
+            }
+
+            exploredCells[
+                byteIndex
+            ] =
+                currentValue |
+                (
+                    1 << bitIndex
+                );
+
+            const game: Game = {
+
+                planetId,
+
+                playerId,
+
+                playerPosition:
+                    region.site,
+
+                currentCellId:
+                    startingCell.id,
+
+                exploredCells
+            };
+
+            await gameRepository.save(
+                game
+            );
+
+            const profile =
+                await playerRepository.load(
+                    playerId
+                );
+
+            if (
+                profile &&
+                !profile
+                    .expeditionPlanetIds
+                    .includes(
+                        planetId
+                    )
+            ) {
+
+                profile
+                    .expeditionPlanetIds
+                    .push(
+                        planetId
+                    );
+
+                await playerRepository.save(
+                    profile
+                );
+
+                PlayerProfileService.current =
+                    profile;
+            }
+
+            Logger.info(
+                `Created expedition for player '${playerId}' on planet '${planetId}'.`
+            );
+
+            return serializeForJson({
+
+                ...game,
+
+                exploredCells:
+                    Array.from(
+                        game.exploredCells
+                    )
+            });
+        }
+        catch (
+            error
+        ) {
+
+            Logger.error(
+                "Failed to create game."
+            );
+
+            Logger.error(
+                error
+            );
+
+            return reply
+                .status(500)
+                .send({
+
+                    message:
+                        "Failed to create game."
+                });
+        }
+    }
+);
+
+//progress bar
 fastify.get(
     "/api/progress/:operationId",
     async (
@@ -519,10 +881,8 @@ process.on(
     }
 );
 
-//
-// Startup
-//
 
+// server startup
 async function start():
     Promise<void> {
 
@@ -537,6 +897,42 @@ async function start():
         Logger.info(
             "Database connection verified."
         );
+
+        Logger.info(
+            "Loading player profile..."
+        );
+
+        const profile =
+            await playerRepository.load(
+                DEFAULT_PLAYER_PROFILE.id
+            );
+
+        if (
+            profile
+        ) {
+
+            PlayerProfileService.current =
+                profile;
+
+            Logger.info(
+                `Loaded player profile '${profile.id}'.`
+            );
+        }
+        else {
+
+            await playerRepository.save(
+                DEFAULT_PLAYER_PROFILE
+            );
+
+            PlayerProfileService.current =
+                DEFAULT_PLAYER_PROFILE;
+
+            Logger.info(
+                `Created player profile '${DEFAULT_PLAYER_PROFILE.id}'.`
+            );
+        }
+
+
 
         await fastify.register(
             fastifyStatic,

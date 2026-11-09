@@ -1,7 +1,7 @@
 import {
     WorldPosition
 }
-from "../models/WorldPosition.js";
+from "../models/index.js";
 
 export interface Cell {
 

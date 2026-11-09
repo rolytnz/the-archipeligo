@@ -11,6 +11,9 @@ from "@/styles/index.js";
 
 export class Factory {
 
+    public static readonly expeditionButtonId =
+        "expeditionButton";
+
     public static panel(
         name: string
     ): GUI.Rectangle {
@@ -60,6 +63,27 @@ export class Factory {
             0;
 
         return button;
+    }
+
+    public static setButtonText(
+        button: GUI.Button,
+        text: string
+    ): void {
+
+        const child =
+            button.children[0];
+
+        if (
+            !(child instanceof GUI.TextBlock)
+        ) {
+
+            throw new Error(
+                "Button does not contain a TextBlock."
+            );
+        }
+
+        child.text =
+            text;
     }
 
     public static gauge(
@@ -171,7 +195,8 @@ export class Factory {
                 true
             );
         }
-        return grid;        
+
+        return grid;
     }
 
     private static createMetricGrid():
@@ -278,7 +303,6 @@ export class Factory {
         button.verticalAlignment =
             GUI.Control.VERTICAL_ALIGNMENT_CENTER;
 
-
         button.left =
             Theme.negativeSpacingSm;
 
@@ -291,5 +315,55 @@ export class Factory {
         return button;
     }
 
-    
+    public static configurePanelActionButton(
+        button: GUI.Button,
+        width: string,
+        height: string
+    ): void {
+
+        button.width =
+            width;
+
+        button.height =
+            height;
+
+        button.isVisible =
+            false;
+
+        button.isEnabled =
+            false;
+
+        button.horizontalAlignment =
+            GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
+
+        button.verticalAlignment =
+            GUI.Control.VERTICAL_ALIGNMENT_CENTER;
+    }
+
+    public static clearDropdown(
+        dropdown: HTMLSelectElement
+    ): void {
+
+        dropdown.replaceChildren();
+    }
+
+    public static createOption(
+        value: string,
+        label: string
+    ): HTMLOptionElement {
+
+        const option =
+            document.createElement(
+                "option"
+            );
+
+        option.value =
+            value;
+
+        option.textContent =
+            label;
+
+        return option;
+    }
+
 }

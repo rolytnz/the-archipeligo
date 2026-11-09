@@ -1,7 +1,7 @@
 import type {
     Planet
 }
-from "./Planet.js";
+from "./index.js";
 
 export interface PlanetLoadResult {
 

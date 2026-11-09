@@ -9,6 +9,11 @@ export const RenderModes = {
             "Default"
     },
 
+    Cartographic: {
+        value: "cartographic",
+        label: "Cartographic"
+    },
+
     Regions: {
 
         value:
@@ -71,6 +76,8 @@ export const RenderModes = {
         label:
             "Island Density"
     }
+
+    
 } as const;
 
 export type RenderMode =
@@ -111,17 +118,29 @@ export function getRenderModeLabel(
         renderMode;
 }
 
-export function getRenderModes():
-    readonly
+export function getRenderModes(
+    hasExpedition: boolean
+): readonly {
+    readonly value: RenderMode;
+    readonly label: string;
+}[] {
+    
+    if ( hasExpedition )
     {
-        readonly value:
-            RenderMode;
+        return [
+            RenderModes.Default,
+            RenderModes.Cartographic
+        ];
+    }
 
-        readonly label:
-            string;
-    }[] {
-
-    return Object.values(
-        RenderModes
-    );
+    return [
+        RenderModes.Default,
+        RenderModes.Regions,
+        RenderModes.Temperature,
+        RenderModes.Moisture,
+        RenderModes.Storms,
+        RenderModes.Volcanism,
+        RenderModes.Resources,
+        RenderModes.IslandDensity
+    ]
 }

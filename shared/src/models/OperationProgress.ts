@@ -1,7 +1,7 @@
 import type {
     ProgressState
 }
-from "@archipeligo/shared";
+from "../types/ProgressState.js";
 
 export class OperationProgress {
 

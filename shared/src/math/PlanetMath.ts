@@ -1,13 +1,17 @@
 import {
     PlanetConstants,
+}
+from "../config/index.js";
+
+import {
     WorldPosition
 }
-from "@archipeligo/shared";
+from "../models/index.js";
 
 import type {
     Vector3
 }
-from "@archipeligo/shared";
+from "./Vector3.js";
 
 export class PlanetMath {
 

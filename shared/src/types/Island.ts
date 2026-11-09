@@ -1,4 +1,6 @@
-import { WorldPosition } from "../models/WorldPosition.js";
+import {
+    WorldPosition
+} from "../models/index.js";
 
 export enum IslandType {
     Volcanic = "Volcanic",

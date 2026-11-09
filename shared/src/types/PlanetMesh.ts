@@ -1,7 +1,7 @@
 import {
     Cell
 }
-from "./Cell.js";
+from "./index.js";
 
 export interface PlanetMesh {
 

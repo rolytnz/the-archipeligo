@@ -1,12 +1,8 @@
 import type {
-    Region
-}
-from "../types/Region.js";
-
-import type {
+    Region,
     RegionGraph
 }
-from "../types/RegionGraph.js";
+from "../types/index.js";
 
 import type {
     RegionSmoothingService

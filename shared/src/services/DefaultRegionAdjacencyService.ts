@@ -2,12 +2,7 @@ import type {
     Cell,
     RegionGraph
 }
-from "@archipeligo/shared";
-
-import type {
-    PlanetMesh
-}
-from "@archipeligo/shared";
+from "../types/index.js";
 
 import type {
     RegionAdjacencyService

@@ -1,7 +1,7 @@
 import type {
     Planet
 }
-from "@archipeligo/shared";
+from "./index.js";
 
 export class PlanetMapper {
 

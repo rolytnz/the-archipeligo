@@ -23,4 +23,8 @@ export interface IGameRepository {
         planetId: string,
         playerId: string
     ): Promise<void>;
+
+    listForPlayer(
+        playerId: string
+    ): Promise<Game[]>;
 }

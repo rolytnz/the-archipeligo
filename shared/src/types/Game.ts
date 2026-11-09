@@ -1,7 +1,6 @@
-
-/**
-* Authoritative persisted gameplay state.
-*/
+//
+// Authoritative persisted gameplay state.
+//
 
 import type {
     WorldPosition

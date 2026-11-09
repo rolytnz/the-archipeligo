@@ -1,7 +1,7 @@
 import {
     OperationProgress
 }
-from "@archipeligo/shared";
+from "../models/OperationProgress.js";
 
 export class ProgressService {
 
