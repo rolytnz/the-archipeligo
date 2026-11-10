@@ -108,6 +108,19 @@ export function createScene(
         scene
     );
 
+    RegionInfoPanel.onStartExpedition(
+        (
+            region: Region
+        ) => {
+
+            events
+                ?.onStartExpedition
+                ?.(
+                    region
+                );
+        }
+    );
+
     const game =
         planetViewState.activeGame;
 
@@ -325,4 +338,12 @@ export function createScene(
         );
 
     return scene;
+}
+
+export function hideScenePanels():
+    void {
+
+    RegionInfoPanel.hide();
+
+    CartographicInfoPanel.hide();
 }

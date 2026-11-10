@@ -4,7 +4,6 @@ from "@babylonjs/core";
 
 //shared
 import type {
-    Cell,
     Game,
     Planet,
     PlanetGenerationResult,
@@ -33,13 +32,13 @@ from "@/renderers/index.js";
 import {
     GameplayRenderer,
     isRenderMode,
-    getRenderModeLabel,
     getRenderModes
 }
 from "@/renderers/index.js";
 
 import {
-    createScene
+    createScene,
+    hideScenePanels
 }
 from "@/scenes/index.js";
 
@@ -98,6 +97,11 @@ const planetSelect =
         "planetSelect"
     ) as HTMLSelectElement;
 
+const controls =
+    document.getElementById(
+        "controls"
+    ) as HTMLDivElement;
+
 const loadPlanetButton =
     document.getElementById(
         "loadPlanetButton"
@@ -120,9 +124,9 @@ renderModeSelect.appendChild(
     )
 );
 
-const stats =
+const status =
     document.getElementById(
-        "stats"
+        "status"
     ) as HTMLDivElement;
 
 const planetGenerationContainer =
@@ -264,6 +268,23 @@ scene =
 
                     void startExpedition(
                         region
+                    )
+                    .catch(
+                        (
+                            error: unknown
+                        ) => {
+
+                            console.error(
+                                error
+                            );
+
+                            status.textContent =
+                                error instanceof Error
+                                    ? error.message
+                                    : String(
+                                        error
+                                    );
+                        }
                     );
                 },
             onContinueExpedition:
@@ -273,39 +294,6 @@ scene =
                 }
         }
     );
-}
-
-function updateStats():
-    void {
-
-    if (
-        !currentPlanet
-    ) {
-
-        return;
-    }
-
-    stats.textContent =
-
-        `Planet ID:
-        ${currentPlanet.planet.id}
-
-        Regions:
-        ${currentPlanet.regions.length.toLocaleString()}
-
-        Cells:
-        ${currentPlanet.mesh.cells.length.toLocaleString()}
-
-        Triangles:
-        ${(
-            currentPlanet.mesh.indices.length /
-            3
-        ).toLocaleString()}
-
-        Render Mode:
-        ${getRenderModeLabel(
-            getRenderMode()
-        )}`;
 }
 
 async function initialize():
@@ -379,7 +367,7 @@ async function generatePlanet():
             "planet-generation"
         );
 
-        stats.textContent =
+        status.textContent =
             "Generating and saving planet...";
 
         const response =
@@ -430,7 +418,8 @@ async function generatePlanet():
 
         await refreshPlanetList();
 
-        updateStats();
+        status.textContent =
+            "";
     }
     catch (
         error
@@ -440,7 +429,7 @@ async function generatePlanet():
             error
         );
 
-        stats.textContent =
+        status.textContent =
 
             `Generation failed:
 
@@ -468,7 +457,15 @@ async function loadPlanet():
             );
         }
 
-        stats.textContent =
+        if (
+            !currentProfile
+        ) {
+            throw new Error(
+                "No player profile loaded."
+            );
+        }
+
+        status.textContent =
             "Loading planet...";
 
         const response =
@@ -491,25 +488,17 @@ async function loadPlanet():
         currentPlanet =
             result;
 
-        if (
-            !currentProfile
-        ) {
-            throw new Error(
-                "No player profile loaded."
-            );
-        }
-
-        //
-        // Load expedition state
-        //
         planetViewState.activeGame =
             await loadGame(
                 planetId,
                 currentProfile.id
             );
 
+        const game =
+            planetViewState.activeGame;
+
         if (
-            planetViewState.activeGame
+            game
         ) {
 
             Logger.info(
@@ -518,16 +507,14 @@ async function loadPlanet():
 
             const currentCell =
                 currentPlanet.mesh.cells[
-                    planetViewState
-                        .activeGame
-                        .currentCellId
+                    game.currentCellId
                 ];
 
             if (
                 !currentCell
             ) {
                 throw new Error(
-                    `Current cell '${planetViewState.activeGame.currentCellId}' not found.`
+                    `Current cell '${game.currentCellId}' not found.`
                 );
             }
 
@@ -559,28 +546,14 @@ async function loadPlanet():
             );
         }
 
-        Factory.clearDropdown(
-            renderModeSelect
+        populateRenderModes(
+            game
         );
-
-        for (
-            const mode
-            of getRenderModes(
-                planetViewState.activeGame !== null
-            )
-        ) {
-
-            renderModeSelect.appendChild(
-                Factory.createOption(
-                    mode.value,
-                    mode.label
-                )
-            );
-        }
 
         rebuildScene();
 
-        updateStats();
+        status.textContent =
+            "";
     }
     catch (
         error
@@ -590,12 +563,15 @@ async function loadPlanet():
             error
         );
 
-        stats.textContent =
+        status.textContent =
             `Load failed:
 
-        ${error instanceof Error
-            ? error.message
-            : String(error)
+        ${
+            error instanceof Error
+                ? error.message
+                : String(
+                    error
+                )
         }`;
     }
 }
@@ -635,7 +611,6 @@ renderModeSelect.addEventListener(
 
         rebuildScene();
 
-        updateStats();
     }
 );
 
@@ -671,11 +646,34 @@ void initialize()
                 error
             );
 
-            stats.textContent =
+            status.textContent =
                 "Startup failed.";
         }
     );
 
+function enterGameplay(
+    game: Game
+): void {
+
+    if (
+        !scene
+    ) {
+        throw new Error(
+            "No active scene."
+        );
+    }
+
+    controls.hidden =
+        true;
+
+    hideScenePanels();
+
+    GameplayRenderer.render(
+        scene,
+        game
+    );
+}
+    
 async function startExpedition(
     region: Region
 ): Promise<void> {
@@ -701,8 +699,10 @@ async function startExpedition(
         `Created expedition for ${region.id}`
     );
 
-    GameplayRenderer.render(
-        scene!,
+    planetViewState.activeGame =
+        game;
+
+    enterGameplay(
         game
     );
 }
@@ -735,49 +735,17 @@ async function continueExpedition():
         );
     }
     
-    if (
-        !scene
-    ) {
+    planetViewState.activeGame =
+        game;
 
-        throw new Error(
-            "No active scene."
-        );
-    }
-
-    GameplayRenderer.render(
-        scene,
+    enterGameplay(
         game
     );
 }
 
-async function loadGame(
-    planetId: string,
-    playerId: string
-): Promise<Game | null> {
-
-    const response =
-        await fetch(
-            `/api/game/${planetId}/${playerId}`
-        );
-
-    if (
-        response.status === 404
-    ) {
-
-        return null;
-    }
-
-    if (
-        !response.ok
-    ) {
-
-        throw new Error(
-            `HTTP ${response.status}`
-        );
-    }
-
-    const game: Game =
-        await response.json();
+function parseGame(
+    game: Game
+): Game {
 
     game.exploredCells =
         new Uint8Array(
@@ -822,9 +790,12 @@ async function createGame(
         );
     }
 
-    return (
-        await response.json()
-    ) as Game;
+    const game: Game =
+        await response.json();
+
+    return parseGame(
+        game
+    );
 }
 
 async function restartGame(
@@ -852,37 +823,43 @@ async function restartGame(
     const game: Game =
         await response.json();
 
-    return game;
+    return parseGame(
+        game
+    );
 }
 
+async function loadGame(
+    planetId: string,
+    playerId: string
+): Promise<Game | null> {
 
-function countExploredCells(
-    bitmap: Uint8Array
-): number {
+    const response =
+        await fetch(
+            `/api/game/${planetId}/${playerId}`
+        );
 
-    let count = 0;
-
-    for (
-        const value
-        of bitmap
+    if (
+        response.status === 404
     ) {
 
-        let bits =
-            value;
-
-        while (
-            bits !== 0
-        ) {
-
-            count +=
-                bits & 1;
-
-            bits >>=
-                1;
-        }
+        return null;
     }
 
-    return count;
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const game: Game =
+        await response.json();
+
+    return parseGame(
+        game
+    );
 }
 
 async function loadProfile():
@@ -906,4 +883,27 @@ async function loadProfile():
         await response.json()
     ) as PlayerProfile;
 
+}
+
+function populateRenderModes(
+    game: Game | null
+): void {
+
+    Factory.clearDropdown(
+        renderModeSelect
+    );
+
+    for (
+        const mode
+        of getRenderModes(
+            game !== null
+        )
+    ) {
+        renderModeSelect.appendChild(
+            Factory.createOption(
+                mode.value,
+                mode.label
+            )
+        );
+    }
 }
