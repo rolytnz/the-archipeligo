@@ -32,6 +32,10 @@ create table player_profile
     display_name varchar
         not null,
 
+    language varchar
+        not null
+        default 'en',
+
     contacts jsonb
         not null
         default '[]'::jsonb,
@@ -353,6 +357,7 @@ insert into player_profile
 (
     id,
     display_name,
+    language,
     contacts,
     expedition_planet_ids
 )
@@ -360,6 +365,7 @@ values
 (
     'default',
     'Player',
+    'en',
     '[]'::jsonb,
     '[]'::jsonb
 );

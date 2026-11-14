@@ -1,5 +1,8 @@
-import { LogLevel }
+import {
+    LogLevel
+}
 from "./LogLevel.js";
+
 
 export class Logger {
 
@@ -14,6 +17,20 @@ export class Logger {
             level;
     }
 
+    private static timestamp():
+        string {
+
+        const now =
+            new Date();
+
+        return now
+            .toISOString()
+            .substring(
+                11,
+                23
+            );
+    }
+
     public static trace(
         message: unknown,
         ...args: unknown[]
@@ -25,7 +42,7 @@ export class Logger {
         ) {
 
             console.debug(
-                `[TRACE] ${message}`,
+                `${this.timestamp()} [TRACE] ${message}`,
                 ...args
             );
         }
@@ -42,7 +59,7 @@ export class Logger {
         ) {
 
             console.debug(
-                `[DEBUG] ${message}`,
+                `${this.timestamp()} [DEBUG] ${message}`,
                 ...args
             );
         }
@@ -59,7 +76,7 @@ export class Logger {
         ) {
 
             console.info(
-                `[INFO] ${message}`,
+                `${this.timestamp()} [INFO] ${message}`,
                 ...args
             );
         }
@@ -76,7 +93,7 @@ export class Logger {
         ) {
 
             console.warn(
-                `[WARN] ${message}`,
+                `${this.timestamp()} [WARN] ${message}`,
                 ...args
             );
         }
@@ -93,8 +110,7 @@ export class Logger {
         ) {
 
             console.error(
-                "[ERROR]",
-                message,
+                `${this.timestamp()} [ERROR] ${message}`,
                 ...args
             );
         }

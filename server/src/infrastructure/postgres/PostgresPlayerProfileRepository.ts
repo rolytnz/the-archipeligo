@@ -1,4 +1,5 @@
 import type {
+    Language,
     PlayerProfile
 }
 from "@archipeligo/shared";
@@ -12,6 +13,7 @@ import {
     DatabaseFactory
 }
 from "../DatabaseFactory.js";
+
 
 export class PostgresPlayerProfileRepository
 implements IPlayerProfileRepository {
@@ -31,6 +33,7 @@ implements IPlayerProfileRepository {
                 select
                     id,
                     display_name,
+                    language,
                     contacts,
                     expedition_planet_ids
                 from player_profile
@@ -56,6 +59,7 @@ implements IPlayerProfileRepository {
         );
     }
 
+
     public async save(
         profile: PlayerProfile
     ): Promise<void> {
@@ -69,6 +73,7 @@ implements IPlayerProfileRepository {
             (
                 id,
                 display_name,
+                language,
                 contacts,
                 expedition_planet_ids
             )
@@ -77,7 +82,8 @@ implements IPlayerProfileRepository {
                 $1,
                 $2,
                 $3,
-                $4
+                $4,
+                $5
             )
             on conflict
             (
@@ -87,6 +93,9 @@ implements IPlayerProfileRepository {
             set
                 display_name =
                     excluded.display_name,
+
+                language =
+                    excluded.language,
 
                 contacts =
                     excluded.contacts,
@@ -99,6 +108,8 @@ implements IPlayerProfileRepository {
 
                 profile.displayName,
 
+                profile.language,
+
                 JSON.stringify(
                     profile.contacts
                 ),
@@ -109,6 +120,7 @@ implements IPlayerProfileRepository {
             ]
         );
     }
+
 
     public async exists(
         playerId: string
@@ -132,6 +144,7 @@ implements IPlayerProfileRepository {
         return result.rows.length > 0;
     }
 
+
     public async delete(
         playerId: string
     ): Promise<void> {
@@ -151,6 +164,7 @@ implements IPlayerProfileRepository {
         );
     }
 
+
     public async list():
         Promise<
             PlayerProfile[]
@@ -165,6 +179,7 @@ implements IPlayerProfileRepository {
                 select
                     id,
                     display_name,
+                    language,
                     contacts,
                     expedition_planet_ids
                 from player_profile
@@ -180,6 +195,7 @@ implements IPlayerProfileRepository {
         );
     }
 
+
     private toPlayerProfile(
         row: any
     ): PlayerProfile {
@@ -191,6 +207,11 @@ implements IPlayerProfileRepository {
 
             displayName:
                 row.display_name,
+
+            language:
+                this.parseLanguage(
+                    row.language
+                ),
 
             contacts:
                 typeof row.contacts ===
@@ -208,5 +229,25 @@ implements IPlayerProfileRepository {
                         )
                         : row.expedition_planet_ids
         };
+    }
+
+
+    private parseLanguage(
+        value: unknown
+    ): Language {
+
+        switch (
+            value
+        ) {
+
+            case "en":
+            case "mi":
+
+                return value;
+
+            default:
+
+                return "en";
+        }
     }
 }

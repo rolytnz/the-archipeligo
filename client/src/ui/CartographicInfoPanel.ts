@@ -5,6 +5,11 @@ import * as GUI
 from "@babylonjs/gui";
 
 import {
+    Text
+}
+from "@archipeligo/shared";
+
+import {
     Colors,
     Theme
 }
@@ -15,6 +20,7 @@ import {
     ViewportService
 }
 from "@/ui/index.js";
+
 
 export class CartographicInfoPanel {
 
@@ -36,6 +42,7 @@ export class CartographicInfoPanel {
     private static continueExpeditionHandler:
         (() => void) |
         undefined;
+
 
     public static initialize(
         scene: BABYLON.Scene
@@ -113,6 +120,7 @@ export class CartographicInfoPanel {
             grid
         );
 
+
         //
         // Header
         //
@@ -136,7 +144,9 @@ export class CartographicInfoPanel {
             new GUI.TextBlock();
 
         this.title.text =
-            "Cartography";
+            Text.get(
+                Text.cartography.title
+            );
 
         this.title.color =
             Colors.accentText;
@@ -163,6 +173,7 @@ export class CartographicInfoPanel {
             )
         );
 
+
         //
         // Content
         //
@@ -188,6 +199,7 @@ export class CartographicInfoPanel {
             this.contentGrid
         );
 
+
         //
         // Continue Button
         //
@@ -195,7 +207,9 @@ export class CartographicInfoPanel {
         this.continueButton =
             Factory.primaryButton(
                 "continueExpeditionButton",
-                "Continue Expedition"
+                Text.get(
+                    Text.expedition.continue
+                )
             );
 
         Factory.configurePanelActionButton(
@@ -229,6 +243,7 @@ export class CartographicInfoPanel {
         );
     }
 
+
     public static onContinueExpedition(
         handler: () => void
     ): void {
@@ -237,12 +252,14 @@ export class CartographicInfoPanel {
             handler;
     }
 
+
     public static clearContinueExpeditionHandler():
         void {
 
         this.continueExpeditionHandler =
             undefined;
     }
+
 
     public static show(
         currentRegion: string,
@@ -261,7 +278,9 @@ export class CartographicInfoPanel {
 
         const currentRegionLabel =
             Factory.metricLabel(
-                "Current Region",
+                Text.get(
+                    Text.region.current
+                ),
                 bodyFontSize
             );
 
@@ -285,7 +304,9 @@ export class CartographicInfoPanel {
 
         const currentLocationLabel =
             Factory.metricLabel(
-                "Current Location",
+                Text.get(
+                    Text.region.location
+                ),
                 bodyFontSize
             );
 
@@ -309,7 +330,9 @@ export class CartographicInfoPanel {
 
         const islandsLabel =
             Factory.metricLabel(
-                "Islands",
+                Text.get(
+                    Text.cartography.islands
+                ),
                 bodyFontSize
             );
 
@@ -341,12 +364,14 @@ export class CartographicInfoPanel {
             true;
     }
 
+
     public static hide():
         void {
 
         this.panel.isVisible =
             false;
     }
+
 
     public static dispose():
         void {

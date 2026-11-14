@@ -189,13 +189,25 @@ export class PlanetRenderer {
             i += 3
         ) {
 
-            positions[i] *=
+            positions[i] =
+                (
+                    positions[i] ??
+                    0
+                ) *
                 scale;
 
-            positions[i + 1] *=
+            positions[i + 1] =
+                (
+                    positions[i + 1] ??
+                    0
+                ) *
                 scale;
 
-            positions[i + 2] *=
+            positions[i + 2] =
+                (
+                    positions[i + 2] ??
+                    0
+                ) *
                 scale;
         }
 
@@ -289,6 +301,12 @@ export class PlanetRenderer {
                 mesh.cells[
                     cellId
                 ];
+
+            if (
+                !cell
+            ) {
+                continue;
+            }
 
             const region =
                 regionLookup.get(
@@ -414,6 +432,12 @@ export class PlanetRenderer {
                         id
                     ];
 
+                if (
+                    !cell
+                ) {
+                    return;
+                }
+
                 const region =
                     regionLookup.get(
                         cell.regionId
@@ -459,10 +483,10 @@ export class PlanetRenderer {
             i++
         ) {
 
-            const neighbourId =
-                mesh.neighbors[
-                    offset + i
-                ];
+        const neighbourId =
+            mesh.neighbors[
+                offset + i
+            ] ?? -1;
 
             if (
                 neighbourId < 0
@@ -500,7 +524,7 @@ export class PlanetRenderer {
                 const ring2Id =
                     mesh.neighbors[
                         ring1Offset + i
-                    ];
+                    ] ?? -1;
 
                 if (
                     ring2Id < 0
@@ -566,6 +590,12 @@ export class PlanetRenderer {
                         id
                     ];
 
+                if (
+                    !cell
+                ) {
+                    return;
+                }
+
                 const region =
                     regionLookup.get(
                         cell.regionId
@@ -614,7 +644,7 @@ export class PlanetRenderer {
             const neighbourId =
                 mesh.neighbors[
                     offset + i
-                ];
+                ] ?? -1;
 
             if (
                 neighbourId < 0
@@ -649,10 +679,10 @@ export class PlanetRenderer {
                 i++
             ) {
 
-                const ring2Id =
-                    mesh.neighbors[
-                        ring1Offset + i
-                    ];
+            const ring2Id =
+                mesh.neighbors[
+                    ring1Offset + i
+                ] ?? -1;
 
                 if (
                     ring2Id < 0
@@ -674,33 +704,87 @@ export class PlanetRenderer {
     }
 
     private static cloudColor(
-        density: number
+        density: number,
+        storminess: number
     ): Color {
 
-        const t =
+        const densityFactor =
             Math.max(
                 0,
                 Math.min(
                     1,
-                    ( density - 0.15 ) / 0.10
+                    (
+                        density -
+                        0.15
+                    ) /
+                    0.10
                 )
             );
 
         const coverage =
-            t * t *
+            densityFactor *
+            densityFactor *
             (
-                3 - 2 * t
+                3 -
+                2 *
+                densityFactor
+            );
+
+        const stormFactor =
+            Math.max(
+                0,
+                Math.min(
+                    1,
+                    (
+                        storminess -
+                        0.45
+                    ) /
+                    0.40
+                )
+            );
+
+        const stormStrength =
+            stormFactor *
+            stormFactor *
+            (
+                3 -
+                2 *
+                stormFactor
+            );
+
+        const darkness =
+            stormStrength *
+            densityFactor *
+            0.55;
+
+        const red =
+            1 -
+            darkness *
+            0.85;
+
+        const green =
+            1 -
+            darkness *
+            0.80;
+
+        const blue =
+            1 -
+            darkness *
+            0.70;
+
+        const opacity =
+            coverage *
+            (
+                0.45 +
+                stormStrength *
+                0.25
             );
 
         return [
-
-            1,
-
-            1,
-
-            1,
-
-            coverage * 0.5 //this is the opacity of the clouds
+            red,
+            green,
+            blue,
+            opacity
         ];
     }
 
@@ -731,6 +815,12 @@ export class PlanetRenderer {
         let maxDensity =
             -Infinity;
 
+        let minStorminess =
+            Infinity;
+
+        let maxStorminess =
+            -Infinity;
+
         for (
             let index = 0;
             index < mesh.cells.length;
@@ -741,6 +831,14 @@ export class PlanetRenderer {
                 mesh.cells[
                     index
                 ];
+
+            if (
+                !cell
+            ) {
+                throw new Error(
+                    `Cloud cell '${index}' not found.`
+                );
+            }
 
             const region =
                 regionLookup.get(
@@ -768,20 +866,32 @@ export class PlanetRenderer {
                     regionLookup
                 );
 
+            minStorminess =
+                Math.min(
+                    minStorminess,
+                    storminess
+                );
+
+            maxStorminess =
+                Math.max(
+                    maxStorminess,
+                    storminess
+                );
+
             const x =
                 positions[
                     index * 3
-                ];
+                ] ?? 0;
 
             const y =
                 positions[
                     index * 3 + 1
-                ];
+                ] ?? 0;
 
             const z =
                 positions[
                     index * 3 + 2
-                ];
+                ] ?? 0;
 
             const radius =
                 Math.sqrt(
@@ -821,7 +931,8 @@ export class PlanetRenderer {
 
             const color =
                 this.cloudColor(
-                    density
+                    density,
+                    storminess
                 );
 
             colors.push(
@@ -830,10 +941,12 @@ export class PlanetRenderer {
         }
 
         Logger.info(
-            "Cloud density range",
+            "Cloud ranges",
             {
                 minDensity,
-                maxDensity
+                maxDensity,
+                minStorminess,
+                maxStorminess
             }
         );
 
@@ -872,6 +985,14 @@ export class PlanetRenderer {
                     index
                 ];
 
+            if (
+                !cell
+            ) {
+                throw new Error(
+                    `Cloud coverage cell '${index}' not found.`
+                );
+            }
+
             const region =
                 regionLookup.get(
                     cell.regionId
@@ -898,17 +1019,17 @@ export class PlanetRenderer {
             const x =
                 positions[
                     index * 3
-                ];
+                ] ?? 0;
 
             const y =
                 positions[
                     index * 3 + 1
-                ];
+                ] ?? 0;
 
             const z =
                 positions[
                     index * 3 + 2
-                ];
+                ] ?? 0;
 
             const radius =
                 Math.sqrt(
@@ -1515,7 +1636,6 @@ export class PlanetRenderer {
             !cell
         )
         {
-
             return;
         }
 

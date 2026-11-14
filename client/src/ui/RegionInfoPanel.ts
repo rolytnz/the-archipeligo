@@ -4,6 +4,11 @@ from "@babylonjs/core";
 import * as GUI
 from "@babylonjs/gui";
 
+import {
+    Text
+}
+from "@archipeligo/shared";
+
 import type {
     Region
 }
@@ -20,6 +25,7 @@ import {
     ViewportService
 }
 from "@/ui/index.js";
+
 
 export class RegionInfoPanel {
 
@@ -38,25 +44,35 @@ export class RegionInfoPanel {
     private static expeditionButton:
         GUI.Button;
 
-    
     private static selectedRegion:
         Region | null =
         null;
-
-    public static showStartExpeditionButton():
-        void {
-
-        Factory.setButtonText(
-            this.expeditionButton,
-            "Start Expedition"
-        );
-    }
 
     private static expeditionHandler:
         ((
             region: Region
         ) => void) |
         undefined;
+
+
+    public static showStartExpeditionButton():
+        void {
+
+        Factory.setButtonText(
+            this.expeditionButton,
+            Text.get(
+                Text.expedition.start
+            )
+        );
+    }
+
+    public static setExpeditionButtonEnabled(
+        enabled: boolean
+    ): void {
+
+        this.expeditionButton.isEnabled =
+            enabled;
+    }
 
     private static addMetricRow(
         row: number,
@@ -91,6 +107,7 @@ export class RegionInfoPanel {
             1
         );
     }
+
 
     public static initialize(
         scene: BABYLON.Scene
@@ -168,6 +185,7 @@ export class RegionInfoPanel {
             grid
         );
 
+
         //
         // Header
         //
@@ -191,7 +209,9 @@ export class RegionInfoPanel {
             new GUI.TextBlock();
 
         this.title.text =
-            "Region";
+            Text.get(
+                Text.region.title
+            );
 
         this.title.color =
             Colors.accentText;
@@ -218,6 +238,7 @@ export class RegionInfoPanel {
             )
         );
 
+
         //
         // Content Area
         //
@@ -243,12 +264,17 @@ export class RegionInfoPanel {
             this.contentGrid
         );
 
-        // start Expedition Button
+
+        //
+        // Start Expedition Button
+        //
 
         this.expeditionButton =
             Factory.primaryButton(
                 "expeditionButton",
-                "Start Expedition"
+                Text.get(
+                    Text.expedition.start
+                )
             );
 
         Factory.configurePanelActionButton(
@@ -283,6 +309,7 @@ export class RegionInfoPanel {
         );
     }
 
+
     public static onStartExpedition(
         handler:
             (
@@ -296,12 +323,14 @@ export class RegionInfoPanel {
         this.showStartExpeditionButton();
     }
 
+
     public static hide():
         void {
 
         this.panel.isVisible =
             false;
     }
+
 
     public static show(
         region: Region,
@@ -311,6 +340,11 @@ export class RegionInfoPanel {
         this.selectedRegion =
             region;
 
+        //
+        // Generated region names are proper names
+        // and are not localised.
+        //
+
         this.title.text =
             region.name;
 
@@ -318,7 +352,9 @@ export class RegionInfoPanel {
 
         const areaLabel =
             Factory.metricLabel(
-                "Area",
+                Text.get(
+                    Text.region.area
+                ),
                 ViewportService
                     .panel
                     .bodyFontSize
@@ -348,28 +384,36 @@ export class RegionInfoPanel {
 
         this.addMetricRow(
             1,
-            "Temperature",
+            Text.get(
+                Text.region.temperature
+            ),
             region.climate.temperature,
             Colors.temperature
         );
 
         this.addMetricRow(
             2,
-            "Moisture",
+            Text.get(
+                Text.region.moisture
+            ),
             region.climate.moisture,
             Colors.moisture
         );
 
         this.addMetricRow(
             3,
-            "Volcanism",
+            Text.get(
+                Text.region.volcanism
+            ),
             region.geology.volcanism,
             Colors.volcanism
         );
 
         this.addMetricRow(
             4,
-            "Island Density",
+            Text.get(
+                Text.region.islandDensity
+            ),
             region.geology.islandDensity,
             Colors.islandDensity
         );
@@ -379,10 +423,11 @@ export class RegionInfoPanel {
 
         this.expeditionButton.isEnabled =
             true;
-        
+
         this.panel.isVisible =
             true;
     }
+
 
     public static dispose():
         void {

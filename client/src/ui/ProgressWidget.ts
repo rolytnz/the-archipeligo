@@ -1,5 +1,6 @@
 import {
-    Logger
+    Logger,
+    Text
 }
 from "@archipeligo/shared";
 
@@ -7,6 +8,7 @@ import type {
     ProgressState
 }
 from "@archipeligo/shared";
+
 
 export class ProgressWidget {
 
@@ -20,7 +22,7 @@ export class ProgressWidget {
         HTMLDivElement;
 
     private readonly container:
-    HTMLElement;
+        HTMLElement;
 
     private visible =
         false;
@@ -30,6 +32,7 @@ export class ProgressWidget {
 
     private static readonly CompletionDelayMs =
         1500;
+
 
     public constructor(
         container:
@@ -43,7 +46,7 @@ export class ProgressWidget {
             "0";
 
         this.container.style.transition =
-            "opacity 300ms ease";
+            `opacity ${ProgressWidget.FadeMs}ms ease`;
 
         this.container.style.display =
             "none";
@@ -84,6 +87,7 @@ export class ProgressWidget {
         this.hide();
     }
 
+
     public show():
         void {
 
@@ -109,6 +113,7 @@ export class ProgressWidget {
         );
     }
 
+
     public hide():
         void {
 
@@ -120,7 +125,7 @@ export class ProgressWidget {
         }
 
         this.visible =
-            false;            
+            false;
 
         this.container.style.opacity =
             "0";
@@ -131,9 +136,10 @@ export class ProgressWidget {
                 this.container.style.display =
                     "none";
             },
-            300
+            ProgressWidget.FadeMs
         );
     }
+
 
     public complete():
         void {
@@ -147,19 +153,29 @@ export class ProgressWidget {
         );
     }
 
+
     public update(
         state: ProgressState
     ): void {
 
         const phase =
             state.completed
-                ? "Complete ✔"
-                : state.phase;
+                ? Text.get(
+                    Text.status.complete
+                )
+                : Text.get(
+                    state.phase
+                );
+
+        //
+        // Logging is developer-facing and remains
+        // independent of localisation.
+        //
 
         const message =
             `[${state.title}] ` +
             `${state.percent}% ` +
-            `${phase}`;
+            `${state.phase}`;
 
         if (
             state.completed
@@ -185,5 +201,4 @@ export class ProgressWidget {
         this.phase.textContent =
             phase;
     }
-
 }

@@ -1,7 +1,7 @@
 import {
     ProgressWidget
 }
-from "@/ui";
+from "@/ui/index.js";
 
 import {
     ProgressClientService

@@ -17,7 +17,13 @@ from "@archipeligo/shared";
 
 import {
     SeedService,
-    PlanetMeshService
+    PlanetMeshService,
+    RegionBoundarySmoothingService,
+    RegionGrowthService,
+    RegionMergeService,
+    RegionMeshMappingService,
+    RegionMeshService,
+    RegionNamingService
 }
 from "@/services/index.js";
 
@@ -43,18 +49,18 @@ export class PlanetGenerator {
         new DefaultRegionSmoothingService();
 
     public generate(
-            masterSeed?: bigint,
-            onProgress?: (
-                percent: number,
-                phase: string
-            ) => void
-        ): PlanetGenerationResult {
+        masterSeed?: bigint,
+        onProgress?: (
+            percent: number,
+            phase: string
+        ) => void
+    ): PlanetGenerationResult {
 
         const start =
             performance.now();
 
         onProgress?.(
-            5,
+            1,
             "Generating Seed"
         );
 
@@ -68,8 +74,8 @@ export class PlanetGenerator {
             );
 
         onProgress?.(
-            15,
-            "Generating Regions"
+            1,
+            "Generating Proto-Regions"
         );
 
         const regionGenerator =
@@ -77,26 +83,49 @@ export class PlanetGenerator {
                 this.seedService
             );
 
-        const regions =
+        let regions =
             regionGenerator.generate(
                 planetSeed,
-                PlanetConstants.RegionCount
+                PlanetConstants.ProtoRegionCount
             );
 
         onProgress?.(
-            30,
-            "Generating Mesh"
+            2,
+            "Generating Region Mesh"
         );
 
-        const meshService =
-            new PlanetMeshService();
+        //
+        // Generate the temporary sd5 mesh used
+        // for region calculations.
+        //
+        const regionMeshService =
+            new RegionMeshService();
 
-        let mesh =
-            meshService.generateMesh(
-                PlanetConstants.Subdivisions,
+        let regionMesh =
+            regionMeshService.generate(
+                PlanetConstants.RegionSubdivisions,
                 regions
             );
 
+        Logger.info(
+            "Region mesh generated",
+            {
+                subdivisions:
+                    PlanetConstants.RegionSubdivisions,
+
+                cells:
+                    regionMesh.cells.length,
+
+                triangles:
+                    regionMesh.indices.length /
+                    3
+            }
+        );
+
+        //
+        // Relax region sites using the sd5
+        // region mesh only.
+        //
         for (
             let pass = 0;
             pass <
@@ -105,7 +134,7 @@ export class PlanetGenerator {
         ) {
 
             const percent =
-                40 +
+                3 +
                 Math.floor(
                     (
                         pass /
@@ -121,38 +150,154 @@ export class PlanetGenerator {
 
             this.relaxRegionSites(
                 regions,
-                mesh
+                regionMesh
             );
 
-            mesh =
-                meshService.generateMesh(
-                    PlanetConstants.Subdivisions,
+            //
+            // Region sites have moved, so rebuild
+            // the sd5 Voronoi ownership before
+            // the next relaxation pass.
+            //
+            regionMesh =
+                regionMeshService.generate(
+                    PlanetConstants.RegionSubdivisions,
                     regions
                 );
         }
 
         onProgress?.(
-            65,
+            5,
+            "Growing Regions"
+        );
+
+        //
+        // Replace the final sd5 Voronoi ownership
+        // with connected deterministic growth.
+        //
+        const regionGrowthService =
+            new RegionGrowthService(
+                this.seedService
+            );
+
+        regionGrowthService.grow(
+            planetSeed,
+            regions,
+            regionMesh
+        );
+
+        onProgress?.(
+            6,
+            "Merging Regions"
+        );
+
+        const regionMergeService =
+            new RegionMergeService(
+                this.seedService
+            );
+
+        regions =
+            regionMergeService.merge(
+                planetSeed,
+                regions,
+                regionMesh,
+                PlanetConstants.RegionCount
+            );
+
+        onProgress?.(
+            7,
+            "Smoothing Region Boundaries"
+        );
+
+        const regionBoundarySmoothingService =
+            new RegionBoundarySmoothingService();
+
+        regionBoundarySmoothingService.smooth(
+            regionMesh,
+            PlanetConstants.RegionBoundarySmoothingPasses
+        );
+
+        onProgress?.(
+            7,
             "Smoothing Regions"
         );
 
+        //
+        // Region property smoothing is based
+        // on the organic sd5 region topology.
+        //
         this.smoothRegions(
             regions,
+            regionMesh
+        );
+
+        onProgress?.(
+            8,
+            "Naming Regions"
+        );
+
+        const regionNamingService =
+            new RegionNamingService(
+                this.seedService
+            );
+
+        regionNamingService.name(
+            planetSeed,
+            regions
+        );
+
+        onProgress?.(
+            8,
+            "Generating Gameplay Mesh"
+        );
+
+
+        //
+        // Generate the final sd8 mesh used
+        // for rendering and gameplay.
+        //
+        // At this point sd8 still calculates
+        // region ownership from Region.site.
+        // RegionMeshMappingService will replace
+        // that behaviour in the next stage.
+        //
+        const meshService =
+            new PlanetMeshService();
+
+        const mesh =
+            meshService.generateMesh(
+                PlanetConstants.Subdivisions,
+                regions
+            );
+
+        onProgress?.(
+            32,
+            "Mapping Regions"
+        );
+
+        const regionMeshMappingService =
+            new RegionMeshMappingService();
+
+        regionMeshMappingService.map(
+            regionMesh,
             mesh
         );
 
         onProgress?.(
-            80,
+            41,
             "Calculating Statistics"
         );
 
+        //
+        // Statistics currently describe the
+        // final sd8 gameplay mesh.
+        //
         this.logRegionStatistics(
             regions,
             mesh
         );
 
         onProgress?.(
-            90,
+            41,
             "Building Planet"
         );
 
@@ -195,7 +340,7 @@ export class PlanetGenerator {
         };
 
         onProgress?.(
-            100,
+            42,
             "Planet Generated"
         );
 
@@ -233,15 +378,19 @@ export class PlanetGenerator {
             (
                 region: Region
             ) =>
-                region.climate.temperature,
+                region
+                    .climate
+                    .temperature,
 
             (
                 region: Region,
                 value: number
             ) => {
 
-                region.climate.temperature =
-                    value;
+                region
+                    .climate
+                    .temperature =
+                        value;
             },
 
             passes
@@ -256,15 +405,19 @@ export class PlanetGenerator {
             (
                 region: Region
             ) =>
-                region.climate.moisture,
+                region
+                    .climate
+                    .moisture,
 
             (
                 region: Region,
                 value: number
             ) => {
 
-                region.climate.moisture =
-                    value;
+                region
+                    .climate
+                    .moisture =
+                        value;
             },
 
             passes
@@ -279,15 +432,19 @@ export class PlanetGenerator {
             (
                 region: Region
             ) =>
-                region.geology.volcanism,
+                region
+                    .geology
+                    .volcanism,
 
             (
                 region: Region,
                 value: number
             ) => {
 
-                region.geology.volcanism =
-                    value;
+                region
+                    .geology
+                    .volcanism =
+                        value;
             },
 
             passes
@@ -379,21 +536,21 @@ export class PlanetGenerator {
                 continue;
             }
 
-        region.site =
-            PlanetMath.fromCartesian({
+            region.site =
+                PlanetMath.fromCartesian({
 
-                x:
-                    accumulator.x /
-                    accumulator.count,
+                    x:
+                        accumulator.x /
+                        accumulator.count,
 
-                y:
-                    accumulator.y /
-                    accumulator.count,
+                    y:
+                        accumulator.y /
+                        accumulator.count,
 
-                z:
-                    accumulator.z /
-                    accumulator.count
-            });
+                    z:
+                        accumulator.z /
+                        accumulator.count
+                });
         }
     }
 

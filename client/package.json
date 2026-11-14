@@ -4,16 +4,17 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "tsc --noEmit"
+      "dev": "vite",
+      "build": "npm run check && vite build",
+      "preview": "vite preview",
+      "check": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@archipeligo/shared": "1.0.0",
     "@babylonjs/core": "^9.32.0",
     "@babylonjs/gui": "^9.32.0",
     "simplex-noise": "^4.0.3"

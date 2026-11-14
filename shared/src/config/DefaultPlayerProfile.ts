@@ -3,6 +3,11 @@ import type {
 }
 from "../models/index.js";
 
+import type {
+    Language
+}
+from "../localization/index.js";
+
 export const DEFAULT_PLAYER_PROFILE:
     PlayerProfile = {
 
@@ -12,7 +17,11 @@ export const DEFAULT_PLAYER_PROFILE:
     displayName:
         "Player",
 
+    language:
+        "en",
+
     contacts: [],
 
     expeditionPlanetIds: []
+
 };

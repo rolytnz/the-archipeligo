@@ -1,3 +1,8 @@
+import {
+    Logger
+}
+from "../logging/Logger.js";
+
 import type {
     ProgressState
 }
@@ -41,11 +46,9 @@ export class OperationProgress {
         phase: string
     ): void {
 
-console.log(
-    "Progress Update",
-    percent,
-    phase
-);
+        Logger.debug(
+            `Progress Update ${percent}% ${phase}`
+        );
 
         this.state.percent =
             Math.max(
@@ -62,6 +65,10 @@ console.log(
 
     public complete():
         void {
+
+        Logger.debug(
+            "Progress Update 100% Complete"
+        );
 
         this.state.percent =
             100;

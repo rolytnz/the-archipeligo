@@ -1,8 +1,9 @@
-//modules
+// modules
 import * as BABYLON
 from "@babylonjs/core";
 
-//shared
+
+// shared
 import type {
     Game,
     Planet,
@@ -13,17 +14,21 @@ import type {
 }
 from "@archipeligo/shared";
 
-import {    
+import {
+    LocalizationService,
     Logger,
-    LogLevel
+    LogLevel,
+    Text
 }
 from "@archipeligo/shared";
+
 
 Logger.setLevel(
     LogLevel.Debug
 );
 
-//local
+
+// local
 import type {
     RenderMode
 }
@@ -31,8 +36,8 @@ from "@/renderers/index.js";
 
 import {
     GameplayRenderer,
-    isRenderMode,
-    getRenderModes
+    getRenderModes,
+    isRenderMode
 }
 from "@/renderers/index.js";
 
@@ -49,8 +54,8 @@ import {
 from "@/services/index.js";
 
 import {
-    Factory,
-    ProgressWidget
+    PlanetSelectionPanel,
+    RegionInfoPanel
 }
 from "@/ui/index.js";
 
@@ -59,7 +64,9 @@ import {
 }
 from "@/styles/index.js";
 
+
 Theme.initialize();
+
 
 const planetViewState:
     PlanetViewState = {
@@ -83,72 +90,32 @@ const planetViewState:
             null
     };
 
+
 //
-//start
+// Start
 //
 
-const canvas =
+const canvasElement =
     document.getElementById(
         "renderCanvas"
-    ) as HTMLCanvasElement;
+    );
 
-const planetSelect =
-    document.getElementById(
-        "planetSelect"
-    ) as HTMLSelectElement;
-
-const controls =
-    document.getElementById(
-        "controls"
-    ) as HTMLDivElement;
-
-const loadPlanetButton =
-    document.getElementById(
-        "loadPlanetButton"
-    ) as HTMLButtonElement;
-
-const generatePlanetButton =
-    document.getElementById(
-        "generatePlanetButton"
-    ) as HTMLButtonElement;
-
-const renderModeSelect =
-    document.getElementById(
-        "renderMode"
-    ) as HTMLSelectElement;
-
-renderModeSelect.appendChild(
-    Factory.createOption(
-        "",
-        "---"
+if (
+    !(
+        canvasElement instanceof
+        HTMLCanvasElement
     )
-);
+) {
 
-const status =
-    document.getElementById(
-        "status"
-    ) as HTMLDivElement;
-
-const planetGenerationContainer =
-    document.getElementById(
-        "planetGenerationProgress"
-    ) as HTMLDivElement;
-    
-const planetGenerationWidget =
-    new ProgressWidget(
-        planetGenerationContainer
+    throw new Error(
+        "Render canvas was not found."
     );
+}
 
-const planetGenerationProgress =
-    new ProgressClientService();
+const canvas:
+    HTMLCanvasElement =
+        canvasElement;
 
-const planetGenerationTracking =
-    new ProgressTrackingService(
-
-        planetGenerationProgress,
-
-        planetGenerationWidget
-    );
 
 const engine =
     new BABYLON.Engine(
@@ -156,21 +123,34 @@ const engine =
         true
     );
 
+
 let scene:
     BABYLON.Scene | undefined;
 
 let currentPlanet:
-    PlanetGenerationResult  | null = null;
+    PlanetGenerationResult | null =
+        null;
 
 let currentProfile:
     PlayerProfile | null =
-    null;
+        null;
+
+let planetGenerationTracking:
+    ProgressTrackingService | null =
+        null;
+
+let planetSelectionPanelInitialized =
+    false;
+
+let expeditionStartInProgress =
+    false;
 
 function getRenderMode():
     RenderMode {
 
     const value =
-        renderModeSelect.value;
+        PlanetSelectionPanel
+            .getSelectedRenderMode();
 
     if (
         !isRenderMode(
@@ -185,6 +165,7 @@ function getRenderMode():
 
     return value;
 }
+
 
 function rebuildScene():
     void {
@@ -243,58 +224,83 @@ function rebuildScene():
 
     scene?.dispose();
 
-scene =
-    createScene(
-        engine,
-        canvas,
-        currentPlanet,
-        getRenderMode(),
-        planetViewState,
-        {
+    scene =
+        createScene(
+            engine,
+            canvas,
+            currentPlanet,
+            getRenderMode(),
+            planetViewState,
+            {
 
-            onRegionSelected:
-                (
-                    region: Region
-                ) => {
+                onRegionSelected:
+                    (
+                        region: Region
+                    ) => {
 
-                    planetViewState.selectedRegion =
-                        region;
-                },
+                        planetViewState.selectedRegion =
+                            region;
+                    },
 
-            onStartExpedition:
-                (
-                    region: Region
-                ) => {
+                onStartExpedition:
+                    (
+                        region: Region
+                    ) => {
 
-                    void startExpedition(
-                        region
-                    )
-                    .catch(
-                        (
-                            error: unknown
-                        ) => {
+                        void startExpedition(
+                            region
+                        )
+                        .catch(
+                            (
+                                error: unknown
+                            ) => {
 
-                            console.error(
-                                error
-                            );
+                                Logger.error(
+                                    "Failed to start expedition."
+                                );
 
-                            status.textContent =
-                                error instanceof Error
-                                    ? error.message
-                                    : String(
+                                console.error(
+                                    error
+                                );
+
+                                PlanetSelectionPanel.showError(
+                                    Text.get(
+                                        Text.error.expeditionStartFailed
+                                    )
+                                );
+                            }
+                        );
+                    },
+
+                onContinueExpedition:
+                    () => {
+
+                        void continueExpedition()
+                            .catch(
+                                (
+                                    error: unknown
+                                ) => {
+
+                                    Logger.error(
+                                        "Failed to continue expedition."
+                                    );
+
+                                    console.error(
                                         error
                                     );
-                        }
-                    );
-                },
-            onContinueExpedition:
-                () => {
 
-                    void continueExpedition();
-                }
-        }
-    );
+                                    PlanetSelectionPanel.showError(
+                                        Text.get(
+                                            Text.error.expeditionContinueFailed
+                                        )
+                                    );
+                                }
+                            );
+                    }
+            }
+        );
 }
+
 
 async function initialize():
     Promise<void> {
@@ -302,12 +308,65 @@ async function initialize():
     currentProfile =
         await loadProfile();
 
+    LocalizationService.setLanguage(
+        currentProfile.language
+    );
+
+    document.title =
+        Text.get(
+            Text.application.title
+        );
+
+    PlanetSelectionPanel.initialize();
+
+    planetSelectionPanelInitialized =
+        true;
+
+    const planetGenerationProgress =
+        new ProgressClientService();
+
+    planetGenerationTracking =
+        new ProgressTrackingService(
+            planetGenerationProgress,
+            PlanetSelectionPanel
+                .getProgressWidget()
+        );
+
+    PlanetSelectionPanel.onGeneratePlanet(
+        () => {
+
+            void generatePlanet();
+        }
+    );
+
+    PlanetSelectionPanel.onLoadPlanet(
+        () => {
+
+            void loadPlanet();
+        }
+    );
+
+    PlanetSelectionPanel.onRenderModeChanged(
+        () => {
+
+            if (
+                !currentPlanet
+            ) {
+
+                return;
+            }
+
+            rebuildScene();
+        }
+    );
+
     Logger.info(
         `Loaded profile: ${currentProfile.displayName}`
     );
 
     await refreshPlanetList();
 }
+
 
 async function refreshPlanetList():
     Promise<void> {
@@ -322,7 +381,7 @@ async function refreshPlanetList():
     ) {
 
         throw new Error(
-            "Failed to load planet list."
+            `HTTP ${response.status}`
         );
     }
 
@@ -330,45 +389,35 @@ async function refreshPlanetList():
         Planet[] =
             await response.json();
 
-    planetSelect.innerHTML =
-        "";
-
-    for (
-        const planet
-        of planets
-    ) {
-
-        const option =
-            document.createElement(
-                "option"
-            );
-
-        option.value =
-            planet.id;
-
-        option.textContent =
-
-            `${planet.id.substring(0, 8)}
-            | ${planet.regionCount} regions`;
-
-
-        planetSelect.appendChild(
-            option
-        );
-    }
+    PlanetSelectionPanel.setPlanets(
+        planets
+    );
 }
+
 
 async function generatePlanet():
     Promise<void> {
 
     try {
 
+        if (
+            !planetGenerationTracking
+        ) {
+
+            throw new Error(
+                "Planet generation tracking has not been initialized."
+            );
+        }
+
         planetGenerationTracking.start(
             "planet-generation"
         );
 
-        status.textContent =
-            "Generating and saving planet...";
+        PlanetSelectionPanel.showMessage(
+            Text.get(
+                Text.message.generatingPlanet
+            )
+        );
 
         const response =
             await fetch(
@@ -379,31 +428,8 @@ async function generatePlanet():
             !response.ok
         ) {
 
-            let message =
-                `HTTP ${response.status}`;
-
-            try {
-
-                const errorBody =
-                    await response.json();
-
-                if (
-                    errorBody?.message
-                ) {
-
-                    message =
-                        errorBody.message;
-                }
-            }
-            catch {
-
-                //
-                // Ignore JSON parsing failures
-                //
-            }
-
             throw new Error(
-                message
+                `HTTP ${response.status}`
             );
         }
 
@@ -414,32 +440,42 @@ async function generatePlanet():
         currentPlanet =
             planet;
 
+        planetViewState.activeGame =
+            null;
+
+        planetViewState.selectedRegion =
+            null;
+
+        populateRenderModes(
+            planetViewState.activeGame
+        );
+
         rebuildScene();
 
         await refreshPlanetList();
 
-        status.textContent =
-            "";
+        PlanetSelectionPanel.clearStatus();
     }
     catch (
-        error
+        error: unknown
     ) {
+
+        Logger.error(
+            "Planet generation failed."
+        );
 
         console.error(
             error
         );
 
-        status.textContent =
-
-            `Generation failed:
-
-        ${
-            error instanceof Error
-                ? error.message
-                : String(error)
-        }`;
+        PlanetSelectionPanel.showError(
+            Text.get(
+                Text.error.generationFailed
+            )
+        );
     }
 }
+
 
 async function loadPlanet():
     Promise<void> {
@@ -447,26 +483,40 @@ async function loadPlanet():
     try {
 
         const planetId =
-            planetSelect.value;
+            PlanetSelectionPanel
+                .getSelectedPlanetId();
 
         if (
             !planetId
         ) {
-            throw new Error(
-                "No planet selected."
+
+            PlanetSelectionPanel.showError(
+                Text.get(
+                    Text.error.noPlanetSelected
+                )
             );
+
+            return;
         }
 
         if (
             !currentProfile
         ) {
-            throw new Error(
-                "No player profile loaded."
+
+            PlanetSelectionPanel.showError(
+                Text.get(
+                    Text.error.noPlayerProfile
+                )
             );
+
+            return;
         }
 
-        status.textContent =
-            "Loading planet...";
+        PlanetSelectionPanel.showMessage(
+            Text.get(
+                Text.message.loadingPlanet
+            )
+        );
 
         const response =
             await fetch(
@@ -476,6 +526,7 @@ async function loadPlanet():
         if (
             !response.ok
         ) {
+
             throw new Error(
                 `HTTP ${response.status}`
             );
@@ -513,6 +564,7 @@ async function loadPlanet():
             if (
                 !currentCell
             ) {
+
                 throw new Error(
                     `Current cell '${game.currentCellId}' not found.`
                 );
@@ -530,6 +582,7 @@ async function loadPlanet():
             if (
                 !currentRegion
             ) {
+
                 throw new Error(
                     `Current region '${currentCell.regionId}' not found.`
                 );
@@ -552,104 +605,28 @@ async function loadPlanet():
 
         rebuildScene();
 
-        status.textContent =
-            "";
+        PlanetSelectionPanel.clearStatus();
     }
     catch (
-        error
+        error: unknown
     ) {
+
+        Logger.error(
+            "Planet loading failed."
+        );
 
         console.error(
             error
         );
 
-        status.textContent =
-            `Load failed:
-
-        ${
-            error instanceof Error
-                ? error.message
-                : String(
-                    error
-                )
-        }`;
+        PlanetSelectionPanel.showError(
+            Text.get(
+                Text.error.loadFailed
+            )
+        );
     }
 }
 
-generatePlanetButton.addEventListener(
-
-    "click",
-
-    () => {
-
-        void generatePlanet();
-    }
-);
-
-loadPlanetButton.addEventListener(
-
-    "click",
-
-    () => {
-
-        void loadPlanet();
-    }
-);
-
-renderModeSelect.addEventListener(
-
-    "change",
-
-    () => {
-
-        if (
-            !currentPlanet
-        ) {
-
-            return;
-        }
-
-        rebuildScene();
-
-    }
-);
-
-engine.runRenderLoop(
-
-    () => {
-
-        scene?.render();
-    }
-);
-
-window.addEventListener(
-
-    "resize",
-
-    () => {
-
-        engine.resize();
-    }
-);
-
-void initialize()
-    .catch(
-        (
-            error: unknown
-        ) => {
-
-            Logger.error(
-                "Startup failed."
-            );
-
-            console.error(
-                error
-            );
-
-            status.textContent =
-                "Startup failed.";
-        }
-    );
 
 function enterGameplay(
     game: Game
@@ -658,13 +635,13 @@ function enterGameplay(
     if (
         !scene
     ) {
+
         throw new Error(
             "No active scene."
         );
     }
 
-    controls.hidden =
-        true;
+    PlanetSelectionPanel.hide();
 
     hideScenePanels();
 
@@ -673,10 +650,18 @@ function enterGameplay(
         game
     );
 }
-    
+
+
 async function startExpedition(
     region: Region
 ): Promise<void> {
+
+    if (
+        expeditionStartInProgress
+    ) {
+
+        return;
+    }
 
     if (
         !currentPlanet ||
@@ -688,24 +673,44 @@ async function startExpedition(
         );
     }
 
-    const game =
-        await createGame(
-            currentPlanet.planet.id,
-            currentProfile.id,
-            region.id
+    expeditionStartInProgress =
+        true;
+
+    RegionInfoPanel.setExpeditionButtonEnabled(
+        false
+    );
+
+    try {
+
+        const game =
+            await createGame(
+                currentPlanet.planet.id,
+                currentProfile.id,
+                region.id
+            );
+
+        Logger.info(
+            `Created expedition for ${region.id}`
         );
 
-    Logger.info(
-        `Created expedition for ${region.id}`
-    );
+        planetViewState.activeGame =
+            game;
 
-    planetViewState.activeGame =
-        game;
+        enterGameplay(
+            game
+        );
+    }
+    finally {
 
-    enterGameplay(
-        game
-    );
+        expeditionStartInProgress =
+            false;
+
+        RegionInfoPanel.setExpeditionButtonEnabled(
+            true
+        );
+    }
 }
+
 
 async function continueExpedition():
     Promise<void> {
@@ -734,7 +739,7 @@ async function continueExpedition():
             "Expedition not found."
         );
     }
-    
+
     planetViewState.activeGame =
         game;
 
@@ -742,6 +747,7 @@ async function continueExpedition():
         game
     );
 }
+
 
 function parseGame(
     game: Game
@@ -755,6 +761,7 @@ function parseGame(
     return game;
 }
 
+
 async function createGame(
     planetId: string,
     playerId: string,
@@ -765,9 +772,12 @@ async function createGame(
         await fetch(
             `/api/game/${planetId}/${playerId}`,
             {
-                method: "POST",
+
+                method:
+                    "POST",
 
                 headers: {
+
                     "Content-Type":
                         "application/json"
                 },
@@ -790,14 +800,16 @@ async function createGame(
         );
     }
 
-    const game: Game =
-        await response.json();
+    const game:
+        Game =
+            await response.json();
 
     return parseGame(
         game
     );
 }
 
+/*
 async function restartGame(
     planetId: string,
     playerId: string
@@ -807,7 +819,8 @@ async function restartGame(
         await fetch(
             `/api/game/${planetId}/${playerId}`,
             {
-                method: "PUT"
+                method:
+                    "PUT"
             }
         );
 
@@ -820,13 +833,15 @@ async function restartGame(
         );
     }
 
-    const game: Game =
-        await response.json();
+    const game:
+        Game =
+            await response.json();
 
     return parseGame(
         game
     );
 }
+*/
 
 async function loadGame(
     planetId: string,
@@ -839,7 +854,8 @@ async function loadGame(
         );
 
     if (
-        response.status === 404
+        response.status ===
+        404
     ) {
 
         return null;
@@ -854,13 +870,15 @@ async function loadGame(
         );
     }
 
-    const game: Game =
-        await response.json();
+    const game:
+        Game =
+            await response.json();
 
     return parseGame(
         game
     );
 }
+
 
 async function loadProfile():
     Promise<PlayerProfile> {
@@ -882,28 +900,60 @@ async function loadProfile():
     return (
         await response.json()
     ) as PlayerProfile;
-
 }
+
 
 function populateRenderModes(
     game: Game | null
 ): void {
 
-    Factory.clearDropdown(
-        renderModeSelect
-    );
-
-    for (
-        const mode
-        of getRenderModes(
+    PlanetSelectionPanel.setRenderModes(
+        getRenderModes(
             game !== null
         )
-    ) {
-        renderModeSelect.appendChild(
-            Factory.createOption(
-                mode.value,
-                mode.label
-            )
-        );
-    }
+    );
 }
+
+
+engine.runRenderLoop(
+    () => {
+
+        scene?.render();
+    }
+);
+
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        engine.resize();
+    }
+);
+
+void initialize()
+    .catch(
+        (
+            error: unknown
+        ) => {
+
+            Logger.error(
+                "Startup failed."
+            );
+
+            console.error(
+                error
+            );
+
+            if (
+                planetSelectionPanelInitialized
+            ) {
+
+                PlanetSelectionPanel.showError(
+                    Text.get(
+                        Text.error.startupFailed
+                    )
+                );
+            }
+        }
+    );

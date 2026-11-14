@@ -174,7 +174,7 @@ const progressService =
 const fastify =
     Fastify({
 
-        logger: true,
+        logger: false,
 
         bodyLimit:
             100 * 1024 * 1024
@@ -233,7 +233,7 @@ fastify.get(
             );
 
             progress.update(
-                92,
+                42,
                 "Saving Planet"
             );
 
@@ -242,7 +242,7 @@ fastify.get(
             );
 
             progress.update(
-                94,
+                43,
                 "Saving Regions"
             );
 
@@ -252,7 +252,7 @@ fastify.get(
             );
 
             progress.update(
-                97,
+                44,
                 "Saving Cells"
             );
 
@@ -263,7 +263,7 @@ fastify.get(
             );
 
             progress.update(
-                99,
+                97,
                 "Saving Mesh"
             );
 
