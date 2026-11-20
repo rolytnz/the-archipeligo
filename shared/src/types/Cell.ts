@@ -3,6 +3,7 @@ import {
 }
 from "../models/index.js";
 
+
 export interface Cell {
 
     /**
@@ -26,4 +27,21 @@ export interface Cell {
      * Cell centre position on the planet.
      */
     center: WorldPosition;
+}
+
+
+export interface CellNeighborhood {
+
+    /**
+     * Current cell occupied by the player.
+     */
+    current: Cell;
+
+    /**
+     * Cells directly adjacent to the
+     * current cell.
+     *
+     * Usually five or six cells.
+     */
+    adjacent: Cell[];
 }

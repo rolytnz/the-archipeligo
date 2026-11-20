@@ -1,22 +1,29 @@
-import {
+import type {
     WorldPosition
-} from "../models/index.js";
-
-export enum IslandType {
-    Volcanic = "Volcanic",
-    Jungle = "Jungle",
-    Temperate = "Temperate",
-    CoralReef = "CoralReef",
-    Arctic = "Arctic",
-    Ruins = "Ruins"
 }
+from "../models/index.js";
+
+import type {
+    IslandFeature
+}
+from "./IslandFeature.js";
+
 
 export interface Island {
 
+    /**
+     * Unique island identifier.
+     */
     id: string;
 
+    /**
+     * Display name.
+     */
     name: string;
 
+    /**
+     * Deterministic generation seed.
+     */
     seed: bigint;
 
     /**
@@ -25,23 +32,16 @@ export interface Island {
     location: WorldPosition;
 
     /**
-     * Generated from local conditions.
+     * Cell containing this island.
      */
-    type: IslandType;
+    cellId: number;
 
     /**
-     * Island area.
+     * Features associated with this island.
+     *
+     * Null when feature data has not
+     * yet been loaded.
      */
-    sizeKm2: number;
-
-    /**
-     * Elevation above sea level.
-     */
-    maxElevationMeters: number;
-
-    /**
-     * Computed at generation time.
-     * Not stored as ownership.
-     */
-    regionId: string;
+    features:
+        IslandFeature[] | null;
 }

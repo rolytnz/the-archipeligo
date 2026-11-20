@@ -4,7 +4,8 @@ import {
 from "@archipeligo/shared";
 
 import type {
-    Cell
+    Cell,
+    CellNeighborhood
 }
 from "@archipeligo/shared";
 
@@ -243,6 +244,142 @@ implements ICellRepository {
 
                     row.elevation
                 )
+        };
+    }
+
+    public async findNeighborhood(
+        planetId: string,
+        cellId: number
+    ): Promise<CellNeighborhood> {
+
+        const pool =
+            DatabaseFactory.getPool();
+
+        const result =
+            await pool.query(
+                `
+                with current_cell as
+                (
+                    select
+                        *
+                    from cell
+                    where
+                        planet_id = $1
+                    and
+                        id = $2
+                ),
+                neighbor_ids as
+                (
+                    select
+                        unnest
+                        (
+                            array
+                            [
+                                neighbor_1,
+                                neighbor_2,
+                                neighbor_3,
+                                neighbor_4,
+                                neighbor_5,
+                                neighbor_6
+                            ]
+                        ) as id
+                    from current_cell
+                )
+                select
+                    c.id,
+                    c.region_id,
+                    c.bearing,
+                    c.elevation,
+                    c.id = $2 as is_current
+                from cell c
+                where
+                    c.planet_id = $1
+                and
+                (
+                    c.id = $2
+                    or
+                    c.id in
+                    (
+                        select
+                            id
+                        from neighbor_ids
+                        where
+                            id >= 0
+                    )
+                )
+                `,
+                [
+                    planetId,
+                    cellId
+                ]
+            );
+
+        if (
+            result.rows.length ===
+            0
+        ) {
+
+            throw new Error(
+                `Cell ${cellId} not found`
+            );
+        }
+
+        let current:
+            Cell | null =
+                null;
+
+        const adjacent:
+            Cell[] =
+                [];
+
+        for (
+            const row
+            of result.rows
+        ) {
+
+            const cell:
+                Cell = {
+
+                    id:
+                        row.id,
+
+                    regionId:
+                        row.region_id,
+
+                    center:
+                        new WorldPosition(
+                            row.bearing,
+                            row.elevation
+                        )
+                };
+
+            if (
+                row.is_current
+            ) {
+
+                current =
+                    cell;
+            }
+            else {
+
+                adjacent.push(
+                    cell
+                );
+            }
+        }
+
+        if (
+            !current
+        ) {
+
+            throw new Error(
+                `Current cell ${cellId} not found`
+            );
+        }
+
+        return {
+            current,
+            adjacent
         };
     }
 

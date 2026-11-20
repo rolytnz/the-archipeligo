@@ -1,7 +1,9 @@
 
+export * from "./Carrier.js";
 export * from "./Cell.js";
 export * from "./Game.js";
 export * from "./GameSession.js";
+export * from "./IslandFeature.js";
 export * from "./Island.js";
 export * from "./Cell.js";
 export * from "./PlanetMesh.js";

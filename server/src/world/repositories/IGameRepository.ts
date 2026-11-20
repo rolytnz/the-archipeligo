@@ -3,9 +3,14 @@ import type {
 }
 from "@archipeligo/shared";
 
+
 export interface IGameRepository {
 
     save(
+        game: Game
+    ): Promise<void>;
+
+    saveTransition(
         game: Game
     ): Promise<void>;
 

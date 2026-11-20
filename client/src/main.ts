@@ -5,6 +5,9 @@ from "@babylonjs/core";
 
 // shared
 import type {
+    CarrierState,
+    Cell,
+    CellNeighborhood,
     Game,
     Planet,
     PlanetGenerationResult,
@@ -18,7 +21,9 @@ import {
     LocalizationService,
     Logger,
     LogLevel,
-    Text
+    markCellExplored,
+    Text,
+    WorldPosition
 }
 from "@archipeligo/shared";
 
@@ -48,12 +53,17 @@ import {
 from "@/scenes/index.js";
 
 import {
+    CarrierInputService,
+    CarrierMovementService,
+    CellLocationService,
     ProgressClientService,
     ProgressTrackingService
 }
 from "@/services/index.js";
 
 import {
+    GameplayHud,
+    PersistenceIndicator,
     PlanetSelectionPanel,
     RegionInfoPanel
 }
@@ -134,6 +144,20 @@ let currentPlanet:
 let currentProfile:
     PlayerProfile | null =
         null;
+
+let gameplayUpdateEnabled =
+    false;
+
+let carrierState:
+    CarrierState | null =
+        null;
+
+let cellNeighborhood:
+    CellNeighborhood | null =
+        null;
+
+let cellTransitionInProgress =
+    false;
 
 let planetGenerationTracking:
     ProgressTrackingService | null =
@@ -319,6 +343,10 @@ async function initialize():
 
     PlanetSelectionPanel.initialize();
 
+    PersistenceIndicator.initialize();
+
+    GameplayHud.initialize();
+
     planetSelectionPanelInitialized =
         true;
 
@@ -399,6 +427,7 @@ async function generatePlanet():
     Promise<void> {
 
     try {
+        GameplayHud.hide();
 
         if (
             !planetGenerationTracking
@@ -482,6 +511,8 @@ async function loadPlanet():
 
     try {
 
+        GameplayHud.hide();
+        
         const planetId =
             PlanetSelectionPanel
                 .getSelectedPlanetId();
@@ -627,10 +658,288 @@ async function loadPlanet():
     }
 }
 
+async function loadCellNeighborhood(
+    planetId: string,
+    cellId: number
+): Promise<CellNeighborhood> {
 
-function enterGameplay(
+    const response =
+        await fetch(
+            `/api/planet/${planetId}/cell/${cellId}/neighborhood`
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const neighborhood =
+        await response.json() as
+            CellNeighborhood;
+
+    neighborhood.current.center =
+        new WorldPosition(
+            neighborhood.current.center.bearing,
+            neighborhood.current.center.elevation
+        );
+
+    neighborhood.adjacent =
+        neighborhood.adjacent.map(
+            (
+                cell: Cell
+            ) => ({
+
+                ...cell,
+
+                center:
+                    new WorldPosition(
+                        cell.center.bearing,
+                        cell.center.elevation
+                    )
+            })
+        );
+
+    return neighborhood;
+}
+
+async function persistCellTransition(
     game: Game
-): void {
+): Promise<void> {
+
+    const response =
+        await fetch(
+            `/api/game/${game.planetId}/${game.playerId}/transition`,
+            {
+                method:
+                    "PUT",
+
+                headers: {
+
+                    "Content-Type":
+                        "application/json"
+                },
+
+                body:
+                    JSON.stringify({
+
+                        playerPosition: {
+
+                            bearing:
+                                game.playerPosition
+                                    .bearing,
+
+                            elevation:
+                                game.playerPosition
+                                    .elevation
+                        },
+
+                        playerHeading:
+                            game.playerHeading,
+
+                        currentCellId:
+                            game.currentCellId,
+
+                        exploredCells:
+                            Array.from(
+                                game.exploredCells
+                            )
+                    })
+            }
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+}
+
+async function completeCellTransition(
+    game: Game
+): Promise<void> {
+
+    try {
+
+        await persistCellTransition(
+            game
+        );
+
+        PersistenceIndicator.flash();
+
+        Logger.info(
+            `Persisted transition to cell ${game.currentCellId}.`
+        );
+
+        const neighborhood =
+            await loadCellNeighborhood(
+                game.planetId,
+                game.currentCellId
+            );
+
+        if (
+            neighborhood.current.id !==
+                game.currentCellId
+        ) {
+
+            throw new Error(
+                `Loaded cell neighborhood '${neighborhood.current.id}' ` +
+                `does not match game current cell '${game.currentCellId}'.`
+            );
+        }
+
+        const previousNeighborhood =
+            cellNeighborhood;
+
+        if (
+            Logger.isEnabled(
+                LogLevel.Debug
+            ) &&
+            previousNeighborhood &&
+            carrierState &&
+            currentPlanet
+        ) {
+
+            const previousOffset =
+                carrierState.position
+                    .localOffsetFrom(
+                        previousNeighborhood
+                            .current
+                            .center,
+                        currentPlanet
+                            .planet
+                            .radiusKm
+                    );
+
+            const newOffset =
+                carrierState.position
+                    .localOffsetFrom(
+                        neighborhood
+                            .current
+                            .center,
+                        currentPlanet
+                            .planet
+                            .radiusKm
+                    );
+
+            Logger.debug(
+                `Render origin rebased: ` +
+                `cell ${previousNeighborhood.current.id} -> ` +
+                `cell ${neighborhood.current.id}.`
+            );
+
+            Logger.debug(
+                `Carrier render position rebased: ` +
+                `(${previousOffset.eastMeters.toFixed(
+                    1
+                )}, ` +
+                `${previousOffset.northMeters.toFixed(
+                    1
+                )}) m -> ` +
+                `(${newOffset.eastMeters.toFixed(
+                    1
+                )}, ` +
+                `${newOffset.northMeters.toFixed(
+                    1
+                )}) m.`
+            );
+        }
+
+        cellNeighborhood =
+            neighborhood;
+
+        if (
+            previousNeighborhood &&
+            previousNeighborhood.current.regionId !==
+                neighborhood.current.regionId &&
+            currentPlanet
+        ) {
+
+            const region =
+                currentPlanet.regions.find(
+                    (
+                        region: Region
+                    ) =>
+                        region.id ===
+                        neighborhood.current.regionId
+                );
+
+            if (
+                !region
+            ) {
+
+                throw new Error(
+                    `Region '${neighborhood.current.regionId}' not found.`
+                );
+            }
+
+            GameplayRenderer.setOceanRegion(
+                region
+            );
+        }
+
+        if (
+            carrierState &&
+            currentPlanet
+        ) {
+
+            GameplayRenderer.updateCarrier(
+                carrierState,
+                neighborhood.current.center,
+                currentPlanet.planet.radiusKm,
+                0
+            );
+
+            GameplayRenderer.rebaseRenderOrigin(
+                neighborhood.current.center,
+                currentPlanet.planet.radiusKm
+            );
+        }
+
+        gameplayUpdateEnabled =
+            true;
+
+        Logger.info(
+            `Loaded neighborhood for cell ${game.currentCellId}.`
+        );
+    }
+    catch (
+        error: unknown
+    ) {
+
+        gameplayUpdateEnabled =
+            false;
+
+        Logger.error(
+            "Failed to complete cell transition."
+        );
+
+        console.error(
+            error
+        );
+    }
+    finally {
+
+        cellTransitionInProgress =
+            false;
+    }
+}
+
+async function enterGameplay(
+    game: Game
+): Promise<void> {
+
+    gameplayUpdateEnabled =
+        false;
+
+    cellTransitionInProgress =
+        false;
 
     if (
         !scene
@@ -641,16 +950,412 @@ function enterGameplay(
         );
     }
 
+    if (
+        !currentPlanet
+    ) {
+
+        throw new Error(
+            "No active planet."
+        );
+    }
+
+    carrierState = {
+        position:
+            game.playerPosition,
+
+        heading:
+            game.playerHeading,
+
+        speedKmH:
+            0,
+
+        lateralSpeedKmH:
+            0
+    };
+
+    Logger.debug(
+        `Loaded carrier heading ` +
+        `${carrierState.heading.toFixed(
+            1
+        )}° in cell ` +
+        `${game.currentCellId}.`
+    );
+
+    const neighborhood =
+        await loadCellNeighborhood(
+            game.planetId,
+            game.currentCellId
+        );
+
+    cellNeighborhood =
+        neighborhood;
+
+    if (
+        neighborhood.current.id !==
+            game.currentCellId
+    ) {
+
+        throw new Error(
+            `Loaded cell neighborhood '${neighborhood.current.id}' ` +
+            `does not match game current cell '${game.currentCellId}'.`
+        );
+    }
+
+    if (
+        Logger.isEnabled(
+            LogLevel.Debug
+        )
+    ) {
+
+        const offset =
+            game.playerPosition
+                .localOffsetFrom(
+                    neighborhood.current.center,
+                    currentPlanet.planet.radiusKm
+                );
+
+        Logger.debug(
+            `Gameplay start render position: ` +
+            `cell=${neighborhood.current.id}, ` +
+            `east=${offset.eastMeters.toFixed(
+                1
+            )} m, ` +
+            `north=${offset.northMeters.toFixed(
+                1
+            )} m.`
+        );
+    }
+
+    Logger.info(
+        `Starting cell diagnostic: ` +
+        `cell=${neighborhood.current.id}, ` +
+        `position=(${game.playerPosition.bearing}, ` +
+        `${game.playerPosition.elevation}), ` +
+        `cellCenter=(${neighborhood.current.center.bearing}, ` +
+        `${neighborhood.current.center.elevation}), ` +
+        `distance=${game.playerPosition.angularDistanceTo(
+            neighborhood.current.center
+        )} degrees`
+    );
+
+    const currentRegion =
+        currentPlanet.regions.find(
+            (
+                region: Region
+            ) =>
+                region.id ===
+                neighborhood.current.regionId
+        );
+
+    if (
+        !currentRegion
+    ) {
+
+        throw new Error(
+            `Current region '${neighborhood.current.regionId}' not found.`
+        );
+    }
+
+    CarrierInputService.initialize();
+
     PlanetSelectionPanel.hide();
 
     hideScenePanels();
 
     GameplayRenderer.render(
         scene,
-        game
+        carrierState,
+        neighborhood.current.center,
+        currentPlanet.planet.radiusKm,
+        currentRegion
     );
+
+    GameplayHud.update(
+        carrierState
+    );
+
+    GameplayHud.show();
+
+    gameplayUpdateEnabled =
+        true;
 }
 
+
+function updateGameplay(
+    deltaMilliseconds: number
+): void {
+
+    if (
+        !gameplayUpdateEnabled ||
+        !carrierState ||
+        !currentPlanet ||
+        !cellNeighborhood ||
+        cellTransitionInProgress
+    ) {
+
+        return;
+    }
+
+    try {
+
+        const deltaSeconds =
+            deltaMilliseconds /
+            1000;
+
+        carrierState =
+            CarrierMovementService.update(
+                carrierState,
+                CarrierInputService.current,
+                deltaSeconds,
+                currentPlanet.planet.radiusKm
+            );
+    
+
+        const game =
+            planetViewState.activeGame;
+
+        if (
+            !game
+        ) {
+
+            return;
+        }
+
+        GameplayHud.update(
+            carrierState
+        );
+
+        const currentCell =
+            cellNeighborhood.current;
+
+        if (
+            currentCell.id !==
+                game.currentCellId
+        ) {
+
+            throw new Error(
+                `Cell neighborhood mismatch. ` +
+                `Game current cell is '${game.currentCellId}' ` +
+                `but loaded neighborhood is '${currentCell.id}'.`
+            );
+        }
+
+
+        //
+        // Temporary gameplay telemetry.
+        //
+
+        const currentCellDistanceDegrees =
+            carrierState.position
+                .angularDistanceTo(
+                    currentCell.center
+                );
+
+        let closestNeighbor:
+            Cell | null =
+                null;
+
+        let closestNeighborDistanceDegrees =
+            Number.POSITIVE_INFINITY;
+
+        for (
+            const adjacentCell
+            of cellNeighborhood.adjacent
+        ) {
+
+            const distanceDegrees =
+                carrierState.position
+                    .angularDistanceTo(
+                        adjacentCell.center
+                    );
+
+            if (
+                distanceDegrees <
+                    closestNeighborDistanceDegrees
+            ) {
+
+                closestNeighbor =
+                    adjacentCell;
+
+                closestNeighborDistanceDegrees =
+                    distanceDegrees;
+            }
+        }
+
+        const closestNeighborDistanceKm =
+            closestNeighbor
+
+                ? closestNeighborDistanceDegrees *
+                    Math.PI /
+                    180 *
+                    currentPlanet.planet.radiusKm
+
+                : 0;
+
+
+        //
+        // Determine whether the carrier has
+        // crossed into an adjacent cell.
+        //
+
+        const locatedCell =
+            CellLocationService.find(
+                carrierState.position,
+                currentCell,
+                cellNeighborhood.adjacent
+            );
+
+
+        //
+        // Render against the current cell origin.
+        //
+
+        GameplayRenderer.updateCarrier(
+            carrierState,
+            currentCell.center,
+            currentPlanet.planet.radiusKm,
+            deltaMilliseconds
+        );
+
+
+        //
+        // Temporary document-title telemetry.
+        //
+
+        document.title =
+            `${Math.round(
+                carrierState.speedKmH
+            )} km/h | ` +
+            `${carrierState.heading.toFixed(
+                1
+            )}° | ` +
+            `Cell ${game.currentCellId} ` +
+            `${currentCellDistanceDegrees.toFixed(
+                5
+            )}° | ` +
+            (
+                closestNeighbor
+
+                    ? `Near ${closestNeighbor.id} ` +
+                        `${closestNeighborDistanceDegrees.toFixed(
+                            5
+                        )}° ` +
+                        `(${closestNeighborDistanceKm.toFixed(
+                            1
+                        )} km)`
+
+                    : "No adjacent cell"
+            );
+
+
+        //
+        // No cell transition.
+        //
+
+        if (
+            locatedCell.id ===
+                currentCell.id
+        ) {
+
+            return;
+        }
+
+
+        //
+        // Cell transition.
+        //
+
+        Logger.info(
+            `Cell transition: ` +
+            `heading=${carrierState.heading.toFixed(
+                1
+            )}°, ` +
+            `from=(${currentCell.center.bearing.toFixed(
+                5
+            )}, ` +
+            `${currentCell.center.elevation.toFixed(
+                5
+            )}), ` +
+            `to=(${locatedCell.center.bearing.toFixed(
+                5
+            )}, ` +
+            `${locatedCell.center.elevation.toFixed(
+                5
+            )}).`
+        );
+
+        game.playerPosition =
+            carrierState.position;
+
+        game.playerHeading =
+            carrierState.heading;
+
+        game.currentCellId =
+            locatedCell.id;
+
+        markCellExplored(
+            game,
+            locatedCell.id
+        );
+
+
+        //
+        // Pause gameplay while the transition
+        // is persisted and the new local
+        // neighborhood is loaded.
+        //
+
+        cellTransitionInProgress =
+            true;
+
+        gameplayUpdateEnabled =
+            false;
+
+        void completeCellTransition(
+            game
+        );
+    }
+    catch (
+        error: unknown
+    ) {
+
+        gameplayUpdateEnabled =
+            false;
+
+        cellTransitionInProgress =
+            false;
+
+        Logger.error(
+            "Gameplay update failed. Gameplay updates are now disabled."
+        );
+
+        console.error(
+            error
+        );
+    }
+}
+
+/*
+function leaveGameplay():
+    void {
+
+    gameplayUpdateEnabled =
+        false;
+
+    cellTransitionInProgress =
+        false;
+
+    carrierState =
+        null;
+
+    cellNeighborhood =
+        null;
+
+    CarrierInputService.dispose();
+
+    GameplayHud.hide();
+}
+*/
 
 async function startExpedition(
     region: Region
@@ -696,9 +1401,11 @@ async function startExpedition(
         planetViewState.activeGame =
             game;
 
-        enterGameplay(
+        await enterGameplay(
             game
         );
+
+        PersistenceIndicator.flash();
     }
     finally {
 
@@ -743,7 +1450,7 @@ async function continueExpedition():
     planetViewState.activeGame =
         game;
 
-    enterGameplay(
+    await enterGameplay(
         game
     );
 }
@@ -753,12 +1460,57 @@ function parseGame(
     game: Game
 ): Game {
 
-    game.exploredCells =
-        new Uint8Array(
-            game.exploredCells
+    game.playerPosition =
+        new WorldPosition(
+            game.playerPosition.bearing,
+            game.playerPosition.elevation
         );
 
-    return game;
+    const exploredCells =
+        game.exploredCells as unknown;
+
+    if (
+        exploredCells instanceof
+        Uint8Array
+    ) {
+
+        return game;
+    }
+
+    if (
+        Array.isArray(
+            exploredCells
+        )
+    ) {
+
+        game.exploredCells =
+            new Uint8Array(
+                exploredCells
+            );
+
+        return game;
+    }
+
+    if (
+        typeof exploredCells ===
+            "object" &&
+        exploredCells !==
+            null
+    ) {
+
+        game.exploredCells =
+            new Uint8Array(
+                Object.values(
+                    exploredCells
+                ) as number[]
+            );
+
+        return game;
+    }
+
+    throw new Error(
+        "Invalid exploredCells representation."
+    );
 }
 
 
@@ -877,6 +1629,7 @@ async function loadGame(
     return parseGame(
         game
     );
+
 }
 
 
@@ -914,14 +1667,19 @@ function populateRenderModes(
     );
 }
 
-
 engine.runRenderLoop(
     () => {
+
+        const deltaMilliseconds =
+            engine.getDeltaTime();
+
+        updateGameplay(
+            deltaMilliseconds
+        );
 
         scene?.render();
     }
 );
-
 
 window.addEventListener(
     "resize",

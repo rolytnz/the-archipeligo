@@ -17,6 +17,14 @@ export class Logger {
             level;
     }
 
+    public static isEnabled(
+        level: LogLevel
+    ): boolean {
+
+        return this.level <=
+            level;
+    }
+
     private static timestamp():
         string {
 

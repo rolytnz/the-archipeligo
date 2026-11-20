@@ -5,17 +5,17 @@ import {
     Logger
 }
 from "@archipeligo/shared";
- 
+
 import type {
     Cell,
     PlanetGenerationResult,
     PlanetViewState,
-    Region,
+    Region
 }
 from "@archipeligo/shared";
 
 import type {
-    RenderMode,
+    RenderMode
 }
 from "@/renderers/index.js";
 
@@ -37,6 +37,7 @@ import {
 }
 from "@/styles/index.js";
 
+
 export interface PlanetSceneEvents {
 
     onRegionSelected?: (
@@ -48,8 +49,8 @@ export interface PlanetSceneEvents {
     ) => void;
 
     onContinueExpedition?: () => void;
-
 }
+
 
 export function createScene(
     engine: BABYLON.Engine,
@@ -95,6 +96,66 @@ export function createScene(
         totalCellCount;
     }
 
+
+    function createPoleMarker(
+        scene: BABYLON.Scene,
+        planetMesh: BABYLON.AbstractMesh,
+        name: string,
+        y: number,
+        color: BABYLON.Color3
+    ): void {
+
+        const marker =
+            BABYLON.MeshBuilder.CreateCylinder(
+                name,
+                {
+                    height:
+                        0.12,
+
+                    diameter:
+                        0.012,
+
+                    tessellation:
+                        12
+                },
+                scene
+            );
+
+        marker.parent =
+            planetMesh;
+
+        marker.position =
+            new BABYLON.Vector3(
+                0,
+                y,
+                0
+            );
+
+        marker.isPickable =
+            false;
+
+        const material =
+            new BABYLON.StandardMaterial(
+                `${name}Material`,
+                scene
+            );
+
+        material.diffuseColor =
+            color;
+
+        material.emissiveColor =
+            color.scale(
+                0.45
+            );
+
+        material.specularColor =
+            BABYLON.Color3.Black();
+
+        marker.material =
+            material;
+    }
+
+
     const scene =
         new BABYLON.Scene(
             engine
@@ -132,15 +193,14 @@ export function createScene(
             scene
         );
 
-        CartographicInfoPanel
-            .onContinueExpedition(
-                () => {
+        CartographicInfoPanel.onContinueExpedition(
+            () => {
 
-                    events
-                        ?.onContinueExpedition
-                        ?.();
-                }
-            );
+                events
+                    ?.onContinueExpedition
+                    ?.();
+            }
+        );
 
         const currentCell =
             planetData.mesh.cells[
@@ -161,12 +221,15 @@ export function createScene(
                 );
 
             CartographicInfoPanel.show(
-
                 currentRegion?.name ??
-                "Unknown",
+                    "Unknown",
 
-                `${game.playerPosition.bearing.toFixed( 2 )}°, ` +
-                `${game.playerPosition.elevation.toFixed( 2 )}°`,
+                `${game.playerPosition.bearing.toFixed(
+                    2
+                )}°, ` +
+                `${game.playerPosition.elevation.toFixed(
+                    2
+                )}°`,
 
                 0,
 
@@ -182,23 +245,33 @@ export function createScene(
 
     const camera =
         new BABYLON.ArcRotateCamera(
-
             "camera",
-
-            -Math.PI / 2,
-
-            Math.PI / 2.8,
-
+            -Math.PI /
+                2,
+            Math.PI /
+                2,
             4,
-
             BABYLON.Vector3.Zero(),
-
             scene
         );
+
+    camera.upVector =
+        BABYLON.Vector3.Up();
+
+    camera.lowerBetaLimit =
+        10 *
+        Math.PI /
+        180;
+
+    camera.upperBetaLimit =
+        170 *
+        Math.PI /
+        180;
 
     if (
         planetViewState.camera
     ) {
+
         camera.alpha =
             planetViewState.camera.alpha;
 
@@ -258,19 +331,14 @@ export function createScene(
         planetViewState
             .selectedRegion
             ?.id ??
-        null
+            null
     );
 
     PlanetRenderer.render(
-
         scene,
-
         planetData,
-
         renderMode,
-
         planetViewState,
-
         (
             region: Region
         ) => {
@@ -285,9 +353,11 @@ export function createScene(
                     region
                 );
 
-            events?.onRegionSelected?.(
-                region
-            );
+            events
+                ?.onRegionSelected
+                ?.(
+                    region
+                );
 
             RegionInfoPanel.show(
                 region,
@@ -296,49 +366,94 @@ export function createScene(
         }
     );
 
-    const mesh =
+    const planetMesh =
         scene.getMeshByName(
             "planet"
         );
 
     if (
-        mesh
+        !planetMesh
     ) {
 
-        mesh.rotation.x =
-            planetViewState
-                .planetRotation.x;
-
-        mesh.rotation.y =
-            planetViewState
-                .planetRotation.y;
-
-        mesh.rotation.z =
-            planetViewState
-                .planetRotation.z;
+        throw new Error(
+            "Rendered planet mesh was not found."
+        );
     }
 
-    scene.onBeforeRenderObservable
-        .add(
-            () => {
+    planetMesh.rotation.x =
+        planetViewState
+            .planetRotation.x;
 
-                const mesh =
-                    scene.getMeshByName(
-                        "planet"
-                    );
+    planetMesh.rotation.y =
+        planetViewState
+            .planetRotation.y;
 
-                if (
-                    mesh
-                ) {
+    planetMesh.rotation.z =
+        planetViewState
+            .planetRotation.z;
 
-                    mesh.rotation.y +=
-                        0.0005;
-                }
-            }
-        );
+
+    //
+    // Permanent polar markers.
+    //
+    // The rendered planet has radius 1.
+    // Each thin cylinder begins at the pole
+    // surface and extends slightly outward.
+    //
+
+    createPoleMarker(
+        scene,
+        planetMesh,
+        "northPoleMarker",
+        1.06,
+        new BABYLON.Color3(
+            0.90,
+            0.24,
+            0.18
+        )
+    );
+
+    createPoleMarker(
+        scene,
+        planetMesh,
+        "southPoleMarker",
+        -1.06,
+        new BABYLON.Color3(
+            0.18,
+            0.48,
+            0.95
+        )
+    );
+
+
+    //
+    // Slow ambient planetary rotation around
+    // the canonical north/south Y axis.
+    //
+    // Time-based rather than frame-based so the
+    // rotation rate remains stable at different
+    // frame rates.
+    //
+
+    const rotationRadiansPerSecond =
+        0.03;
+
+    scene.onBeforeRenderObservable.add(
+        () => {
+
+            const deltaSeconds =
+                engine.getDeltaTime() /
+                1000;
+
+            planetMesh.rotation.y +=
+                rotationRadiansPerSecond *
+                deltaSeconds;
+        }
+    );
 
     return scene;
 }
+
 
 export function hideScenePanels():
     void {

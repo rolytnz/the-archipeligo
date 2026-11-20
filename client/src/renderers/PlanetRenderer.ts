@@ -73,6 +73,10 @@ export class PlanetRenderer {
             mesh
         } = planetData;
 
+        //
+        // Build the planet mesh.
+        //
+
         const renderMesh =
             new BABYLON.Mesh(
                 "planet",
@@ -90,14 +94,11 @@ export class PlanetRenderer {
 
         const normals:
             number[] =
-            [];
+                [];
 
         BABYLON.VertexData.ComputeNormals(
-
             vertexData.positions,
-
             vertexData.indices,
-
             normals
         );
 
@@ -115,8 +116,18 @@ export class PlanetRenderer {
             renderMesh
         );
 
+
+        //
+        // Region picking is deliberately disabled in
+        // cartographic mode. Cartography uses cell
+        // exploration state rather than region
+        // interaction.
+        //
+
         if (
-            onRegionSelected
+            onRegionSelected &&
+            renderMode !==
+                "cartographic"
         ) {
 
             this.enableRegionPicking(
@@ -127,6 +138,11 @@ export class PlanetRenderer {
                 onRegionSelected
             );
         }
+
+
+        //
+        // Planet material.
+        //
 
         const material =
             new BABYLON.StandardMaterial(
@@ -143,9 +159,15 @@ export class PlanetRenderer {
         renderMesh.material =
             material;
 
+
+        //
+        // Clouds are only required by the default
+        // physical planet presentation.
+        //
+
         if (
             renderMode ===
-            "default"
+                "default"
         ) {
 
             this.renderCloudShell(
@@ -367,6 +389,8 @@ export class PlanetRenderer {
             }
 
             if (
+                renderMode !==
+                    "cartographic" &&
                 this.selectedRegionId ===
                     region.id
             ) {
@@ -953,114 +977,6 @@ export class PlanetRenderer {
         return colors;
     }
 
-    private static buildCloudCoverage(
-        planetData: PlanetGenerationResult
-    ): number[] {
-
-        const {
-            mesh,
-            regions
-        } = planetData;
-
-        const coverage:
-            number[] =
-            [];
-
-        const regionLookup =
-            this.buildRegionLookup(
-                regions
-            );
-
-        const positions =
-            mesh.vertices;
-
-        for (
-            let index = 0;
-            index < mesh.cells.length;
-            index++
-        ) {
-
-            const cell =
-                mesh.cells[
-                    index
-                ];
-
-            if (
-                !cell
-            ) {
-                throw new Error(
-                    `Cloud coverage cell '${index}' not found.`
-                );
-            }
-
-            const region =
-                regionLookup.get(
-                    cell.regionId
-                );
-
-            if (
-                !region
-            ) {
-
-                coverage.push(
-                    0
-                );
-
-                continue;
-            }
-
-            const storminess =
-                this.blendedStorminess(
-                    planetData,
-                    index,
-                    regionLookup
-                );
-
-            const x =
-                positions[
-                    index * 3
-                ] ?? 0;
-
-            const y =
-                positions[
-                    index * 3 + 1
-                ] ?? 0;
-
-            const z =
-                positions[
-                    index * 3 + 2
-                ] ?? 0;
-
-            const radius =
-                Math.sqrt(
-                    x * x +
-                    y * y +
-                    z * z
-                );
-
-            const nx =
-                x / radius;
-
-            const ny =
-                y / radius;
-
-            const nz =
-                z / radius;
-
-            coverage.push(
-
-                this.cloudDensity(
-                    storminess,
-                    nx,
-                    ny,
-                    nz
-                )
-            );
-        }
-
-        return coverage;
-    }
-
     private static buildRegionLookup(
         regions: Region[]
     ): Map<
@@ -1165,9 +1081,9 @@ export class PlanetRenderer {
             !game
         ) {
             return [
-                0.1,
-                0.1,
-                0.1,
+                0.16,
+                0.18,
+                0.18,
                 1
             ];
         }
@@ -1202,9 +1118,9 @@ export class PlanetRenderer {
         }
 
         return [
-            0.05,
-            0.05,
-            0.05,
+            0.16,
+            0.18,
+            0.18,
             1
         ];
     }
@@ -1479,14 +1395,6 @@ export class PlanetRenderer {
         y: number,
         z: number
     ): number {
-
-        const latitude =
-            Math.asin(
-                y
-            );
-
-        const compressedLatitude =
-            latitude * 0.10;
 
         const octave1 =
             cloudNoiseGenerator(

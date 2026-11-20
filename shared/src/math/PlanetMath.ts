@@ -13,11 +13,19 @@ import type {
 }
 from "./Vector3.js";
 
+
 export class PlanetMath {
 
     /**
      * Convert a WorldPosition to
      * Cartesian coordinates.
+     *
+     * Coordinate convention:
+     *
+     * +Y = North
+     * -Y = South
+     * +X = 0 degrees longitude
+     * +Z = 90 degrees East
      */
     public static toCartesian(
         position: WorldPosition
@@ -40,23 +48,36 @@ export class PlanetMath {
 
             x:
                 radius *
-                Math.cos(latitude) *
-                Math.cos(longitude),
+                Math.cos(
+                    latitude
+                ) *
+                Math.cos(
+                    longitude
+                ),
 
             y:
                 radius *
-                Math.cos(latitude) *
-                Math.sin(longitude),
+                Math.sin(
+                    latitude
+                ),
 
             z:
                 radius *
-                Math.sin(latitude)
+                Math.cos(
+                    latitude
+                ) *
+                Math.sin(
+                    longitude
+                )
         };
     }
+
 
     /**
      * Convert Cartesian coordinates
      * back into a WorldPosition.
+     *
+     * This is the inverse of toCartesian().
      */
     public static fromCartesian(
         point: Vector3
@@ -65,34 +86,46 @@ export class PlanetMath {
         const radius =
             Math.sqrt(
 
-                point.x * point.x +
+                point.x *
+                point.x +
 
-                point.y * point.y +
+                point.y *
+                point.y +
 
-                point.z * point.z
+                point.z *
+                point.z
             );
+
+        if (
+            radius === 0
+        ) {
+
+            throw new Error(
+                "Cannot convert zero-length Cartesian vector."
+            );
+        }
 
         const elevation =
             this.toDegrees(
 
                 Math.asin(
-                    point.z / radius
+                    point.y /
+                    radius
                 )
             );
 
-        let bearing =
-            this.toDegrees(
+        const bearing =
+            WorldPosition
+                .normalizeBearing(
 
-                Math.atan2(
-                    point.y,
-                    point.x
-                )
-            );
+                    this.toDegrees(
 
-        if (bearing < 0) {
-
-            bearing += 360;
-        }
+                        Math.atan2(
+                            point.z,
+                            point.x
+                        )
+                    )
+                );
 
         return new WorldPosition(
 
@@ -101,6 +134,7 @@ export class PlanetMath {
             elevation
         );
     }
+
 
     /**
      * Convert a normalized
@@ -127,9 +161,17 @@ export class PlanetMath {
         });
     }
 
+
     /**
      * Unit vector describing a
      * position on the surface.
+     *
+     * Coordinate convention:
+     *
+     * +Y = North
+     * -Y = South
+     * +X = 0 degrees longitude
+     * +Z = 90 degrees East
      */
     public static toUnitVector(
         position: WorldPosition
@@ -148,17 +190,28 @@ export class PlanetMath {
         return {
 
             x:
-                Math.cos(latitude) *
-                Math.cos(longitude),
+                Math.cos(
+                    latitude
+                ) *
+                Math.cos(
+                    longitude
+                ),
 
             y:
-                Math.cos(latitude) *
-                Math.sin(longitude),
+                Math.sin(
+                    latitude
+                ),
 
             z:
-                Math.sin(latitude)
+                Math.cos(
+                    latitude
+                ) *
+                Math.sin(
+                    longitude
+                )
         };
     }
+
 
     /**
      * Dot-product similarity.
@@ -180,13 +233,17 @@ export class PlanetMath {
 
         return (
 
-            av.x * bv.x +
+            av.x *
+                bv.x +
 
-            av.y * bv.y +
+            av.y *
+                bv.y +
 
-            av.z * bv.z
+            av.z *
+                bv.z
         );
     }
+
 
     /**
      * Great-circle distance
@@ -215,6 +272,7 @@ export class PlanetMath {
         );
     }
 
+
     /**
      * Great-circle distance
      * in kilometres.
@@ -234,6 +292,7 @@ export class PlanetMath {
             )
         );
     }
+
 
     /**
      * Gaussian influence.
@@ -270,6 +329,7 @@ export class PlanetMath {
         );
     }
 
+
     private static toRadians(
         degrees: number
     ): number {
@@ -282,6 +342,7 @@ export class PlanetMath {
 
         ) / 180;
     }
+
 
     private static toDegrees(
         radians: number

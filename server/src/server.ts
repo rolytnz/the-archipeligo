@@ -18,8 +18,7 @@ import {
     PostgresPlanetRepository,
     PostgresPlanetMeshRepository,
     PostgresPlayerProfileRepository,
-    PostgresRegionRepository,
-    PostgresTravelRepository
+    PostgresRegionRepository
 }
 from "@/infrastructure/postgres/index.js";
 
@@ -38,7 +37,8 @@ import {
     Logger,
     LogLevel,
     PlayerProfileService,
-    ProgressService
+    ProgressService,
+    WorldPosition
 }
 from "@archipeligo/shared";
 
@@ -164,9 +164,6 @@ const playerRepository =
 
 const regionRepository =
     new PostgresRegionRepository();
-
-const travelRepository =
-    new PostgresTravelRepository();
 
 const progressService =
     new ProgressService();
@@ -700,8 +697,11 @@ fastify.post(
                 playerId,
 
                 playerPosition:
-                    region.site,
+                    startingCell.center,
 
+                playerHeading:
+                    0,
+                    
                 currentCellId:
                     startingCell.id,
 
@@ -772,6 +772,249 @@ fastify.post(
 
                     message:
                         "Failed to create game."
+                });
+        }
+    }
+);
+
+fastify.put(
+    "/api/game/:planetId/:playerId/transition",
+    async (
+        request,
+        reply
+    ) => {
+
+        try {
+
+            const {
+                planetId,
+                playerId
+            } =
+                request.params as {
+
+                    planetId:
+                        string;
+
+                    playerId:
+                        string;
+                };
+
+            const body =
+                request.body as {
+
+                    playerPosition: {
+
+                        bearing:
+                            number;
+
+                        elevation:
+                            number;
+                    };
+
+                    playerHeading:
+                        number;
+
+                    currentCellId:
+                        number;
+
+                    exploredCells:
+                        number[];
+                };
+
+            if (
+                !body ||
+                !body.playerPosition ||
+                !Number.isFinite(
+                    body.playerPosition.bearing
+                ) ||
+                !Number.isFinite(
+                    body.playerPosition.elevation
+                ) ||
+                !Number.isFinite(
+                    body.playerHeading
+                ) ||
+                !Number.isInteger(
+                    body.currentCellId
+                ) ||
+                !Array.isArray(
+                    body.exploredCells
+                )
+            ) {
+
+                return reply
+                    .status(
+                        400
+                    )
+                    .send({
+                        message:
+                            "Invalid game transition."
+                    });
+            }
+
+            const currentCell =
+                await cellRepository.findById(
+                    planetId,
+                    body.currentCellId
+                );
+
+            const playerPosition =
+                new WorldPosition(
+                    body.playerPosition.bearing,
+                    body.playerPosition.elevation
+                );
+
+            const existingGame =
+                await gameRepository.load(
+                    planetId,
+                    playerId
+                );
+
+            if (
+                !existingGame
+            ) {
+
+                return reply
+                    .status(
+                        404
+                    )
+                    .send({
+                        message:
+                            "Expedition not found."
+                    });
+            }
+
+            const exploredCells =
+                new Uint8Array(
+                    body.exploredCells
+                );
+
+            const byteIndex =
+                Math.floor(
+                    body.currentCellId /
+                    8
+                );
+
+            const bitIndex =
+                body.currentCellId %
+                    8;
+
+            const currentValue =
+                exploredCells[
+                    byteIndex
+                ];
+
+            if (
+                currentValue ===
+                    undefined
+            ) {
+
+                return reply
+                    .status(
+                        400
+                    )
+                    .send({
+                        message:
+                            "Exploration bitmap does not contain the current cell."
+                    });
+            }
+
+            const currentCellIsExplored =
+                (
+                    currentValue &
+                    (
+                        1 <<
+                        bitIndex
+                    )
+                ) !==
+                0;
+
+            if (
+                !currentCellIsExplored
+            ) {
+
+                return reply
+                    .status(
+                        400
+                    )
+                    .send({
+                        message:
+                            "Current cell is not marked as explored."
+                    });
+            }
+
+            const game: Game = {
+
+                ...existingGame,
+
+                playerPosition,
+
+                playerHeading:
+                    body.playerHeading,
+
+                currentCellId:
+                    body.currentCellId,
+
+                exploredCells
+            };
+
+            Logger.debug(
+                `Persisting carrier heading ` +
+                `${game.playerHeading.toFixed(
+                    1
+                )}° in cell ` +
+                `${game.currentCellId}.`
+            );
+
+            await gameRepository.saveTransition(
+                game
+            );
+
+            if (
+                Logger.isEnabled(
+                    LogLevel.Debug
+                )
+            ) {
+
+                const positionDistance =
+                    playerPosition
+                        .angularDistanceTo(
+                            currentCell.center
+                        );
+
+                Logger.debug(
+                    `Persisted transition for player '${playerId}' ` +
+                    `to cell '${game.currentCellId}' ` +
+                    `at ${positionDistance.toFixed(
+                        6
+                    )}° from the cell centre.`
+                );
+            }
+
+            return reply
+                .status(
+                    204
+                )
+                .send();
+        }
+        catch (
+            error
+        ) {
+
+            Logger.error(
+                "Failed to persist game transition."
+            );
+
+            Logger.error(
+                error
+            );
+
+            return reply
+                .status(
+                    500
+                )
+                .send({
+                    message:
+                        "Failed to persist game transition."
                 });
         }
     }
@@ -881,8 +1124,80 @@ process.on(
     }
 );
 
+fastify.get(
+    "/api/planet/:planetId/cell/:cellId/neighborhood",
+    async (
+        request,
+        reply
+    ) => {
 
-// server startup
+        try {
+
+            const {
+                planetId,
+                cellId
+            } =
+                request.params as {
+
+                    planetId:
+                        string;
+
+                    cellId:
+                        string;
+                };
+
+            const parsedCellId =
+                Number(
+                    cellId
+                );
+
+            if (
+                !Number.isInteger(
+                    parsedCellId
+                )
+            ) {
+
+                return reply
+                    .status(400)
+                    .send({
+                        message:
+                            "Invalid cell ID."
+                    });
+            }
+
+            const neighborhood =
+                await cellRepository
+                    .findNeighborhood(
+                        planetId,
+                        parsedCellId
+                    );
+
+            return serializeForJson(
+                neighborhood
+            );
+        }
+        catch (
+            error
+        ) {
+
+            Logger.error(
+                "Failed to load cell neighborhood."
+            );
+
+            Logger.error(
+                error
+            );
+
+            return reply
+                .status(500)
+                .send({
+                    message:
+                        "Failed to load cell neighborhood."
+                });
+        }
+    }
+);
+
 async function start():
     Promise<void> {
 
@@ -932,15 +1247,14 @@ async function start():
             );
         }
 
-
-
         await fastify.register(
             fastifyStatic,
             {
-                root: path.join(
-                    process.cwd(),
-                    "public"
-                )
+                root:
+                    path.join(
+                        process.cwd(),
+                        "public"
+                    )
             }
         );
 
@@ -951,7 +1265,6 @@ async function start():
             );
 
         await fastify.listen({
-
             host:
                 "0.0.0.0",
 

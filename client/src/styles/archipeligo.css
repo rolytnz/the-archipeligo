@@ -48,12 +48,8 @@
     --resource-color: light-dark(rgb(161, 98, 7), rgb(255, 235, 120));
     --danger-color: light-dark(rgb(127, 29, 29), rgb(252, 165, 165));
 
-    /* ui-specific */
-
-    --gauge-background-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
-
-
     /* sizing */
+
     --control-width: 220px;
     --square-button-size: 30px;
     --metric-row-height: 36px;
@@ -61,6 +57,7 @@
     --panel-footer-height: 50px;
 
     /* spacing */
+
     --spacing-xs: 4px;
     --spacing-sm: 8px;
     --spacing-md: 12px;
@@ -68,27 +65,20 @@
     --spacing-xl: 32px;
 
     /* shape */
+
     --button-radius: 6px;
     --panel-radius: 10px;
 
     /* borders */
+
     --border-width: 1px;
-
-
 }
 
 :root[data-contrast="high"] {
-
-    /* ui */
-
-    --bg-color: light-dark(rgba(255, 255, 255, 1), rgba(32, 32, 32, 1));
     --text-color: light-dark(rgba(21, 35, 35, 1), rgba(223, 243, 243, 1));
     --text-soft-color: light-dark(rgba(27, 33, 33, 1), rgba(231, 241, 241, 1));
-    --text-strong-color: light-dark(rgba(74, 74, 74, 1), rgba(187, 187, 187, 1));
-    --subtle-color: light-dark(rgba(243, 251, 251, 1), rgba(24, 39, 39, 1));
     --border-color: light-dark(rgba(133, 192, 192, 1), rgba(57, 86, 86, 1));
     --shadow-color: light-dark(rgba(96, 168, 168, 1), rgba(0, 0, 0, 1));
-    --input-color: light-dark(rgba(255, 255, 255, 1), rgba(28, 28, 28, 1));
     --outline-color: light-dark(rgba(41, 191, 237, 1), rgba(50, 167, 206, 1));
     --mark-color: light-dark(rgba(0, 111, 140, 0.16), rgba(40, 189, 234, 0.16));
     --accent-color: light-dark(rgba(0, 111, 140, 1), rgba(40, 189, 234, 1));
@@ -98,13 +88,9 @@
     --accent-mark-color: light-dark(rgba(255, 255, 255, 0.16), rgba(235, 240, 243, 0.16));
     --light-color: light-dark(rgba(231, 246, 255, 1), rgba(196, 233, 254, 1));
 
-    /* cartography */
-
     --current-location-color: light-dark(rgb(185, 28, 28), rgb(255, 128, 128));
     --discovered-island-color: light-dark(rgb(161, 98, 7), rgb(255, 235, 120));
     --owned-island-color: light-dark(rgb(21, 128, 61), rgb(134, 239, 172));
-
-    /* core colours */
 
     --temperature-color: light-dark(rgb(255, 140, 0), rgb(255, 180, 0));
     --moisture-color: light-dark(rgb(0, 128, 255), rgb(80, 200, 255));
@@ -114,8 +100,13 @@
     --habitability-color: light-dark(rgb(0, 170, 200), rgb(140, 255, 255));
     --resource-color: light-dark(rgb(212, 140, 0), rgb(255, 245, 140));
     --danger-color: light-dark(rgb(255, 64, 64), rgb(255, 180, 180));
+}
 
-    --gauge-background-color: light-dark(rgba(0, 0, 0, 0.20), rgba(255, 255, 255, 0.20));
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 html,
@@ -137,6 +128,11 @@ body,
     touch-action: none;
 }
 
+
+/*
+ * Main controls.
+ */
+
 #controls {
     position: absolute;
     top: var(--spacing-md);
@@ -149,7 +145,7 @@ body,
     padding: var(--spacing-md);
     background: var(--subtle-color);
     color: var(--text-color);
-    border: 1px solid var(--border-color);
+    border: var(--border-width) solid var(--border-color);
     border-radius: var(--panel-radius);
     box-shadow: 0 4px 12px var(--shadow-color);
 }
@@ -167,8 +163,8 @@ body,
 button,
 select {
     padding: 8px;
+    border: var(--border-width) solid var(--border-color);
     border-radius: var(--button-radius);
-    border: 1px solid var(--border-color);
     background: var(--input-color);
     color: var(--text-color);
 }
@@ -189,19 +185,18 @@ button {
     background: var(--accent-bg-color);
 }
 
-.iconButton{
-    width:32px;
-    height:32px;
-    padding:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:var(--subtle-color);
-    color:var(--text-color);
-    border:1px solid var(--border-color);
-    border-radius:var(--button-radius);
-    cursor:pointer;
-    box-shadow:0 2px 4px var(--shadow-color);
+.iconButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--square-button-size);
+    height: var(--square-button-size);
+    padding: 0;
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--button-radius);
+    box-shadow: 0 2px 4px var(--shadow-color);
 }
 
 .iconButton:hover {
@@ -219,17 +214,331 @@ button {
     font-size: 14px;
 }
 
-#stats {
-    white-space: pre-line;
-    font-size: 0.9rem;
-    color: var(--text-soft-color);
-}
-
 #planetGenerationProgress {
     color: var(--text-color);
 }
 
-@media (max-width:768px) {
+
+/*
+ * Persistence indicator.
+ */
+
+#persistenceIndicator {
+    position: fixed;
+    top: var(--spacing-sm);
+    right: var(--spacing-sm);
+    z-index: 1000;
+    width: var(--square-button-size);
+    height: var(--square-button-size);
+    object-fit: contain;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity 150ms ease-out;
+}
+
+#persistenceIndicator.persistence-indicator--visible {
+    opacity: 1;
+}
+
+
+/*
+ * Gameplay HUD.
+ */
+
+#gameplayHud {
+    position: fixed;
+    top: var(--spacing-sm);
+    left: 50%;
+    z-index: 900;
+    width: calc(
+        100vw -
+        (2 * var(--spacing-sm)) -
+        (2 * var(--square-button-size))
+    );
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+
+/*
+ * Heading compass.
+ */
+
+#headingCompass {
+    position: relative;
+    width: 100%;
+    height: var(--square-button-size);
+    padding: 0;
+    overflow: visible;
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--button-radius);
+    box-shadow: 0 2px 4px var(--shadow-color);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.heading-compass__viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--button-radius);
+}
+
+.heading-compass__ticks {
+    position: absolute;
+    inset: 0;
+}
+
+.heading-compass__tick {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    transform: translateX(-50%);
+    color: var(--text-soft-color);
+}
+
+.heading-compass__tick-label {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    min-width: 40px;
+    transform: translateX(-50%);
+    color: var(--text-color);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.heading-compass__tick-line {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--border-width);
+    transform: translateX(-50%);
+    background: currentColor;
+}
+
+.heading-compass__tick--major {
+    color: var(--text-color);
+}
+
+.heading-compass__tick--major .heading-compass__tick-line {
+    top: 17px;
+    width: 2px;
+    height: 12px;
+}
+
+.heading-compass__tick--medium .heading-compass__tick-line {
+    height: 11px;
+}
+
+.heading-compass__tick--minor .heading-compass__tick-line {
+    height: 6px;
+}
+
+.heading-compass__heading {
+    position: absolute;
+    top: calc(100% - var(--border-width));
+    left: 50%;
+    z-index: 5;
+    width: 58px;
+    height: 21px;
+    padding: 3px 4px 0;
+    transform: translateX(-50%);
+    background: var(--subtle-color);
+    color: var(--accent-color);
+    border-right: var(--border-width) solid var(--border-color);
+    border-bottom: var(--border-width) solid var(--border-color);
+    border-left: var(--border-width) solid var(--border-color);
+    border-radius: 0 0 var(--button-radius) var(--button-radius);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+}
+
+
+/*
+ * Longitudinal speed gauge.
+ */
+
+#speedGauge {
+    position: fixed;
+    top: calc(
+        (2 * var(--spacing-sm)) +
+        var(--square-button-size)
+    );
+    bottom: calc(
+        (2 * var(--spacing-sm)) +
+        var(--square-button-size)
+    );
+    left: var(--spacing-md);
+    z-index: 900;
+    width: var(--square-button-size);
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--button-radius);
+    box-shadow: 0 1px 2px var(--shadow-color);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    transition:
+        opacity 500ms ease,
+        visibility 0s linear 500ms;
+}
+
+#speedGauge.speed-gauge--visible {
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity 500ms ease,
+        visibility 0s;
+}
+
+
+/*
+ * Calibration viewport.
+ */
+
+.speed-gauge__viewport {
+    position: absolute;
+    top: var(--spacing-sm);
+    right: 0;
+    bottom: 26px;
+    left: 0;
+    overflow: visible;
+}
+
+
+/*
+ * Intermediate calibration ticks.
+ */
+
+.speed-gauge__tick {
+    position: absolute;
+    left: 50%;
+    height: var(--border-width);
+    transform:
+        translateX(-50%)
+        translateY(50%);
+    background: var(--text-soft-color);
+}
+
+.speed-gauge__tick--medium {
+    width: 12px;
+}
+
+.speed-gauge__tick--minor {
+    width: 6px;
+}
+
+
+/*
+ * Numeric calibration.
+ *
+ * Labelled positions replace ticks.
+ */
+
+.speed-gauge__label {
+    position: absolute;
+    left: 50%;
+    width: calc(
+        100% -
+        (2 * var(--spacing-xs))
+    );
+    transform:
+        translateX(-50%)
+        translateY(50%);
+    color: var(--text-soft-color);
+    font-size: 0.6rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+}
+
+
+/*
+ * 50 km/h manoeuvring/transit boundary.
+ */
+
+.speed-gauge__label--manoeuvring {
+    color: var(--accent-color);
+    font-weight: 700;
+}
+
+
+/*
+ * Current longitudinal speed.
+ *
+ * The line marks the exact speed and the triangle
+ * sits outside the gauge pointing inward.
+ */
+
+.speed-gauge__indicator {
+    position: absolute;
+    right: calc(-1 * var(--border-width));
+    left: calc(-1 * var(--border-width));
+    z-index: 3;
+    height: 2px;
+    transform: translateY(50%);
+    background: var(--accent-color);
+}
+
+.speed-gauge__indicator::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 7px);
+    width: 0;
+    height: 0;
+    transform: translate(-100%, -50%);
+    border-top: 5px solid transparent;
+    border-right: 7px solid var(--accent-color);
+    border-bottom: 5px solid transparent;
+}
+
+
+/*
+ * Units.
+ */
+
+.speed-gauge__unit {
+    position: absolute;
+    right: 0;
+    bottom: 7px;
+    left: 0;
+    color: var(--text-soft-color);
+    font-size: 0.52rem;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+}
+
+
+/*
+ * Generic hidden state.
+ */
+
+[hidden] {
+    display: none !important;
+}
+
+
+/*
+ * Mobile overrides.
+ */
+
+@media (max-width: 768px) {
 
     #controls {
         top: var(--spacing-sm);
@@ -237,22 +546,12 @@ button {
     }
 
     #accessibilityControls {
-
         position: fixed;
-
         top: auto;
-        bottom: var(--spacing-sm);
-
         right: var(--spacing-sm);
-
-        display: flex;
-
+        bottom: var(--spacing-sm);
+        left: auto;
         flex-direction: column;
-
         gap: var(--spacing-sm);
     }
-}
-
-[hidden] {
-    display: none !important;
 }

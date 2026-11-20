@@ -368,6 +368,13 @@ export class CartographicInfoPanel {
     public static hide():
         void {
 
+        if (
+            !this.panel
+        ) {
+
+            return;
+        }
+
         this.panel.isVisible =
             false;
     }

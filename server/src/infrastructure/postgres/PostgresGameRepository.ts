@@ -18,14 +18,94 @@ import {
 }
 from "../index.js";
 
+
 //
-//start
+// Start
 //
+
 
 export class PostgresGameRepository
 implements IGameRepository {
 
     public async save(
+        game: Game
+    ): Promise<void> {
+
+        const pool =
+            DatabaseFactory.getPool();
+
+        await pool.query(
+            `
+            insert into game
+            (
+                planet_id,
+                player_id,
+
+                player_bearing,
+                player_elevation,
+                player_heading,
+
+                current_cell_id,
+
+                explored_cells
+            )
+            values
+            (
+                $1,
+                $2,
+                $3,
+                $4,
+                $5,
+                $6,
+                $7
+            )
+            on conflict
+            (
+                planet_id,
+                player_id
+            )
+            do update
+            set
+                player_bearing =
+                    excluded.player_bearing,
+
+                player_elevation =
+                    excluded.player_elevation,
+
+                player_heading =
+                    excluded.player_heading,
+
+                current_cell_id =
+                    excluded.current_cell_id,
+
+                explored_cells =
+                    excluded.explored_cells,
+
+                updated_at =
+                    now()
+            `,
+            [
+                game.planetId,
+
+                game.playerId,
+
+                game.playerPosition.bearing,
+
+                game.playerPosition.elevation,
+
+                game.playerHeading,
+
+                game.currentCellId,
+
+                Buffer.from(
+                    game.exploredCells
+                )
+            ]
+        );
+    }
+
+
+    public async saveTransition(
         game: Game
     ): Promise<void> {
 
@@ -38,68 +118,99 @@ implements IGameRepository {
         try {
 
             await client.query(
+                "begin"
+            );
+
+            const result =
+                await client.query(
+                    `
+                    update game
+                    set
+                        player_bearing = $3,
+                        player_elevation = $4,
+                        player_heading = $5,
+                        current_cell_id = $6,
+                        explored_cells = $7,
+                        updated_at = now()
+                    where
+                        planet_id = $1
+                    and
+                        player_id = $2
+                    `,
+                    [
+                        game.planetId,
+
+                        game.playerId,
+
+                        game.playerPosition.bearing,
+
+                        game.playerPosition.elevation,
+
+                        game.playerHeading,
+
+                        game.currentCellId,
+
+                        Buffer.from(
+                            game.exploredCells
+                        )
+                    ]
+                );
+
+            if (
+                result.rowCount !==
+                    1
+            ) {
+
+                throw new Error(
+                    `Game for player '${game.playerId}' ` +
+                    `on planet '${game.planetId}' was not found.`
+                );
+            }
+
+            await client.query(
                 `
-                insert into game
+                insert into game_travel
                 (
                     planet_id,
                     player_id,
-
-                    player_bearing,
-                    player_elevation,
-
-                    current_cell_id,
-
-                    explored_cells
+                    cell_id
                 )
                 values
                 (
-                    $1,$2,$3,$4,$5,$6
+                    $1,
+                    $2,
+                    $3
                 )
-                on conflict
-                (
-                    planet_id,
-                    player_id
-                )
-                do update
-                set
-
-                    player_bearing =
-                        excluded.player_bearing,
-
-                    player_elevation =
-                        excluded.player_elevation,
-
-                    current_cell_id =
-                        excluded.current_cell_id,
-
-                    explored_cells =
-                        excluded.explored_cells,
-
-                    updated_at =
-                        now()
                 `,
                 [
                     game.planetId,
 
                     game.playerId,
 
-                    game.playerPosition.bearing,
-
-                    game.playerPosition.elevation,
-
-                    game.currentCellId,
-
-                    Buffer.from(
-                        game.exploredCells
-                    )
+                    game.currentCellId
                 ]
             );
+
+            await client.query(
+                "commit"
+            );
+        }
+        catch (
+            error
+        ) {
+
+            await client.query(
+                "rollback"
+            );
+
+            throw error;
         }
         finally {
 
             client.release();
         }
     }
+
 
     public async load(
         planetId: string,
@@ -109,56 +220,17 @@ implements IGameRepository {
         const pool =
             DatabaseFactory.getPool();
 
-        const client =
-            await pool.connect();
-
-        try {
-
-            const result =
-                await client.query(
-                    `
-                    select *
-                    from game
-                    where
-                        planet_id = $1
-                    and
-                        player_id = $2
-                    `,
-                    [
-                        planetId,
-                        playerId
-                    ]
-                );
-
-            if (
-                result.rows.length === 0
-            ) {
-
-                return null;
-            }
-
-            return this.toGame(
-                result.rows[0]
-            );
-        }
-        finally {
-
-            client.release();
-        }
-    }
-
-    public async exists(
-        planetId: string,
-        playerId: string
-    ): Promise<boolean> {
-
-        const pool =
-            DatabaseFactory.getPool();
-
         const result =
             await pool.query(
                 `
-                select 1
+                select
+                    planet_id,
+                    player_id,
+                    player_bearing,
+                    player_elevation,
+                    player_heading,
+                    current_cell_id,
+                    explored_cells
                 from game
                 where
                     planet_id = $1
@@ -171,8 +243,49 @@ implements IGameRepository {
                 ]
             );
 
-        return result.rows.length > 0;
+        if (
+            result.rows.length ===
+                0
+        ) {
+
+            return null;
+        }
+
+        return this.toGame(
+            result.rows[0]
+        );
     }
+
+
+    public async exists(
+        planetId: string,
+        playerId: string
+    ): Promise<boolean> {
+
+        const pool =
+            DatabaseFactory.getPool();
+
+        const result =
+            await pool.query(
+                `
+                select
+                    1
+                from game
+                where
+                    planet_id = $1
+                and
+                    player_id = $2
+                `,
+                [
+                    planetId,
+                    playerId
+                ]
+            );
+
+        return result.rows.length >
+            0;
+    }
+
 
     public async delete(
         planetId: string,
@@ -198,6 +311,7 @@ implements IGameRepository {
         );
     }
 
+
     public async listForPlayer(
         playerId: string
     ): Promise<Game[]> {
@@ -208,10 +322,19 @@ implements IGameRepository {
         const result =
             await pool.query(
                 `
-                select *
+                select
+                    planet_id,
+                    player_id,
+                    player_bearing,
+                    player_elevation,
+                    player_heading,
+                    current_cell_id,
+                    explored_cells
                 from game
-                where player_id = $1
-                order by updated_at desc
+                where
+                    player_id = $1
+                order by
+                    updated_at desc
                 `,
                 [
                     playerId
@@ -219,15 +342,24 @@ implements IGameRepository {
             );
 
         return result.rows.map(
-            row =>
+            (
+                row: Record<
+                    string,
+                    unknown
+                >
+            ) =>
                 this.toGame(
                     row
                 )
         );
     }
 
+
     private toGame(
-        row: any
+        row: Record<
+            string,
+            any
+        >
     ): Game {
 
         return {
@@ -241,13 +373,24 @@ implements IGameRepository {
             playerPosition:
                 new WorldPosition(
 
-                    row.player_bearing,
+                    Number(
+                        row.player_bearing
+                    ),
 
-                    row.player_elevation
+                    Number(
+                        row.player_elevation
+                    )
+                ),
+
+            playerHeading:
+                Number(
+                    row.player_heading
                 ),
 
             currentCellId:
-                row.current_cell_id,
+                Number(
+                    row.current_cell_id
+                ),
 
             exploredCells:
                 new Uint8Array(
