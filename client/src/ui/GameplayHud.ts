@@ -66,6 +66,8 @@ export class GameplayHud {
     private static readonly SpeedVisibilityThresholdKmH =
         0.05;
 
+    private static readonly LeaveHoldDurationMilliseconds =
+        5000;
 
     private static element:
         HTMLDivElement | null =
@@ -94,6 +96,29 @@ export class GameplayHud {
         HTMLDivElement | null =
             null;
 
+    private static saveButton:
+        HTMLButtonElement | null =
+            null;
+
+    private static leaveButton:
+        HTMLButtonElement | null =
+            null;
+
+    private static saveHandler:
+        (() => void) |
+        undefined;
+
+    private static leaveHandler:
+        (() => void) |
+        undefined;
+
+    private static leaveHoldTimer:
+        ReturnType<typeof setTimeout> |
+        null =
+            null;
+
+    private static leaveHoldCompleted =
+        false;
 
     public static initialize():
         void {
@@ -107,6 +132,8 @@ export class GameplayHud {
 
         this.createCompass();
 
+        this.createActionButtons();
+
         this.createSpeedGauge();
 
         this.updateHeading(
@@ -117,7 +144,6 @@ export class GameplayHud {
             0
         );
     }
-
 
     public static show():
         void {
@@ -134,8 +160,27 @@ export class GameplayHud {
 
         this.element.hidden =
             false;
-    }
 
+        if (
+            this.leaveButton
+        ) {
+
+            this.leaveButton.hidden =
+                false;
+        }
+
+        if (
+            this.saveButton
+        ) {
+
+            this.saveButton.hidden =
+                false;
+        }
+
+        this.setActionsEnabled(
+            true
+        );
+    }
 
     public static hide():
         void {
@@ -153,13 +198,30 @@ export class GameplayHud {
         this.element.hidden =
             true;
 
+        this.cancelLeaveHold();
+
+        if (
+            this.leaveButton
+        ) {
+
+            this.leaveButton.hidden =
+                true;
+        }
+
+        if (
+            this.saveButton
+        ) {
+
+            this.saveButton.hidden =
+                true;
+        }
+
         this.speedGauge
             ?.classList
             .remove(
                 "speed-gauge--visible"
             );
     }
-
 
     public static update(
         state: CarrierState
@@ -174,6 +236,50 @@ export class GameplayHud {
         );
     }
 
+    public static onSave(
+        handler: () => void
+    ): void {
+
+        this.saveHandler =
+            handler;
+    }
+
+
+    public static onLeave(
+        handler: () => void
+    ): void {
+
+        this.leaveHandler =
+            handler;
+    }
+
+    public static setActionsEnabled(
+        enabled: boolean
+    ): void {
+
+        if (
+            this.saveButton
+        ) {
+
+            this.saveButton.disabled =
+                !enabled;
+        }
+
+        if (
+            this.leaveButton
+        ) {
+
+            this.leaveButton.disabled =
+                !enabled;
+        }
+
+        if (
+            !enabled
+        ) {
+
+            this.cancelLeaveHold();
+        }
+    }
 
     private static createCompass():
         void {
@@ -328,6 +434,157 @@ export class GameplayHud {
             headingValue;
     }
 
+    private static createActionButtons():
+        void {
+
+        const leaveButton =
+            document.createElement(
+                "button"
+            );
+
+        leaveButton.id =
+            "leaveGameplayButton";
+
+        leaveButton.type =
+            "button";
+
+        leaveButton.className =
+            "iconButton gameplay-hud__leave-button";
+
+        leaveButton.setAttribute(
+            "aria-label",
+            "Hold for five seconds to leave the expedition"
+        );
+
+        leaveButton.setAttribute(
+            "title",
+            "Hold for five seconds to leave the expedition"
+        );
+
+
+        const leaveIcon =
+            document.createElement(
+                "i"
+            );
+
+        leaveIcon.className =
+            "fa-solid fa-right-from-bracket";
+
+        leaveIcon.setAttribute(
+            "aria-hidden",
+            "true"
+        );
+
+        leaveButton.appendChild(
+            leaveIcon
+        );
+
+
+        leaveButton.addEventListener(
+            "pointerdown",
+            this.onLeavePointerDown
+        );
+
+        leaveButton.addEventListener(
+            "pointerup",
+            this.onLeavePointerUp
+        );
+
+        leaveButton.addEventListener(
+            "pointercancel",
+            this.onLeavePointerCancel
+        );
+
+        leaveButton.addEventListener(
+            "pointerleave",
+            this.onLeavePointerLeave
+        );
+
+        leaveButton.addEventListener(
+            "contextmenu",
+            this.onLeaveContextMenu
+        );
+
+
+        const saveButton =
+            document.createElement(
+                "button"
+            );
+
+        saveButton.id =
+            "saveGameplayButton";
+
+        saveButton.type =
+            "button";
+
+        saveButton.className =
+            "iconButton gameplay-hud__save-button";
+
+        saveButton.setAttribute(
+            "aria-label",
+            "Save expedition"
+        );
+
+        saveButton.setAttribute(
+            "title",
+            "Save expedition"
+        );
+
+
+        const saveIcon =
+            document.createElement(
+                "i"
+            );
+
+        saveIcon.className =
+            "fa-solid fa-floppy-disk";
+
+        saveIcon.setAttribute(
+            "aria-hidden",
+            "true"
+        );
+
+        saveButton.appendChild(
+            saveIcon
+        );
+
+
+        saveButton.addEventListener(
+            "click",
+            () => {
+
+                if (
+                    saveButton.disabled
+                ) {
+
+                    return;
+                }
+
+                this.saveHandler?.();
+            }
+        );
+
+        leaveButton.hidden =
+            true;
+
+        saveButton.hidden =
+            true;
+
+        document.body.appendChild(
+            leaveButton
+        );
+
+        document.body.appendChild(
+            saveButton
+        );
+
+
+        this.leaveButton =
+            leaveButton;
+
+        this.saveButton =
+            saveButton;
+    }
 
     private static createSpeedGauge():
         void {
@@ -788,6 +1045,149 @@ export class GameplayHud {
             "N";
     }
 
+    private static readonly onLeavePointerDown =
+        (
+            event: PointerEvent
+        ): void => {
+
+            if (
+                !this.leaveButton ||
+                this.leaveButton.disabled ||
+                event.button !==
+                    0
+            ) {
+
+                return;
+            }
+
+            event.preventDefault();
+
+            this.cancelLeaveHold();
+
+            this.leaveHoldCompleted =
+                false;
+
+            this.leaveButton.classList.add(
+                "gameplay-hud__leave-button--holding"
+            );
+
+            this.leaveButton.setAttribute(
+                "aria-label",
+                "Continue holding to leave the expedition"
+            );
+
+            this.leaveHoldTimer =
+                setTimeout(
+                    () => {
+
+                        this.leaveHoldTimer =
+                            null;
+
+                        this.leaveHoldCompleted =
+                            true;
+
+                        this.leaveButton
+                            ?.classList
+                            .remove(
+                                "gameplay-hud__leave-button--holding"
+                            );
+
+                        this.leaveButton
+                            ?.classList
+                            .add(
+                                "gameplay-hud__leave-button--confirmed"
+                            );
+
+                        this.leaveButton?.setAttribute(
+                            "aria-label",
+                            "Leaving expedition"
+                        );
+
+                        this.leaveHandler?.();
+                    },
+                    this.LeaveHoldDurationMilliseconds
+                );
+        };
+
+
+    private static readonly onLeavePointerUp =
+        (): void => {
+
+            if (
+                this.leaveHoldCompleted
+            ) {
+
+                return;
+            }
+
+            this.cancelLeaveHold();
+        };
+
+
+    private static readonly onLeavePointerCancel =
+        (): void => {
+
+            this.cancelLeaveHold();
+        };
+
+
+    private static readonly onLeavePointerLeave =
+        (): void => {
+
+            if (
+                this.leaveHoldCompleted
+            ) {
+
+                return;
+            }
+
+            this.cancelLeaveHold();
+        };
+
+
+    private static readonly onLeaveContextMenu =
+        (
+            event: MouseEvent
+        ): void => {
+
+            event.preventDefault();
+        };
+
+    private static cancelLeaveHold():
+        void {
+
+        if (
+            this.leaveHoldTimer
+        ) {
+
+            clearTimeout(
+                this.leaveHoldTimer
+            );
+
+            this.leaveHoldTimer =
+                null;
+        }
+
+        this.leaveHoldCompleted =
+            false;
+
+        if (
+            !this.leaveButton
+        ) {
+
+            return;
+        }
+
+        this.leaveButton.classList.remove(
+            "gameplay-hud__leave-button--holding",
+            "gameplay-hud__leave-button--confirmed"
+        );
+
+        this.leaveButton.setAttribute(
+            "aria-label",
+            "Hold for five seconds to leave the expedition"
+        );
+    }
 
     private static readonly onCompassClick =
         (): void => {

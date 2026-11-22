@@ -102,7 +102,6 @@
     --danger-color: light-dark(rgb(255, 64, 64), rgb(255, 180, 180));
 }
 
-
 *,
 *::before,
 *::after {
@@ -243,20 +242,96 @@ button {
 
 
 /*
+ * Gameplay action buttons.
+ */
+
+.gameplay-hud__leave-button,
+.gameplay-hud__save-button {
+    position: fixed;
+    top: var(--spacing-sm);
+    z-index: 900;
+}
+
+.gameplay-hud__leave-button {
+    left: var(--spacing-md);
+    overflow: hidden;
+    isolation: isolate;
+    touch-action: none;
+}
+
+.gameplay-hud__save-button {
+    right: var(--spacing-sm);
+}
+
+.gameplay-hud__leave-button i,
+.gameplay-hud__save-button i {
+    position: relative;
+    z-index: 2;
+}
+
+.gameplay-hud__leave-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--danger-color);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+}
+
+.gameplay-hud__leave-button:hover:not(:disabled) {
+    color: var(--danger-color);
+    border-color: var(--danger-color);
+}
+
+.gameplay-hud__leave-button--holding::before {
+    transform: scaleX(1);
+    transition: transform 5s linear;
+}
+
+.gameplay-hud__leave-button--holding {
+    color: var(--accent-text-color);
+    border-color: var(--danger-color);
+}
+
+.gameplay-hud__leave-button--confirmed {
+    background: var(--danger-color);
+    color: var(--accent-text-color);
+    border-color: var(--danger-color);
+}
+
+.gameplay-hud__leave-button:disabled,
+.gameplay-hud__save-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+
+/*
  * Gameplay HUD.
+ *
+ * The compass occupies only the space between
+ * the two 30px gameplay action buttons.
  */
 
 #gameplayHud {
     position: fixed;
     top: var(--spacing-sm);
-    left: 50%;
-    z-index: 900;
-    width: calc(
-        100vw -
-        (2 * var(--spacing-sm)) -
-        (2 * var(--square-button-size))
+
+    left: calc(
+        var(--spacing-md) +
+        var(--square-button-size) +
+        var(--spacing-sm)
     );
-    transform: translateX(-50%);
+
+    right: calc(
+        var(--spacing-sm) +
+        var(--square-button-size) +
+        var(--spacing-sm)
+    );
+
+    z-index: 900;
     pointer-events: none;
 }
 
@@ -479,9 +554,6 @@ button {
 
 /*
  * Current longitudinal speed.
- *
- * The line marks the exact speed and the triangle
- * sits outside the gauge pointing inward.
  */
 
 .speed-gauge__indicator {
@@ -522,6 +594,459 @@ button {
     line-height: 1;
     text-align: center;
     white-space: nowrap;
+}
+
+
+/*
+ * Region panel.
+ */
+
+#regionPanel {
+    position: fixed;
+    top: var(--spacing-lg);
+    right: var(--spacing-lg);
+    z-index: 800;
+    display: grid;
+    grid-template-rows:
+        var(--panel-header-height)
+        1fr
+        var(--panel-footer-height);
+    width: 320px;
+    height: 340px;
+    overflow: hidden;
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--panel-radius);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+
+/*
+ * Region panel header.
+ */
+
+.region-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding-left: var(--spacing-md);
+    background: var(--accent-bg-color);
+    color: var(--accent-text-color);
+}
+
+.region-panel__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.region-panel__close {
+    flex: 0 0 auto;
+    margin-right: var(--spacing-sm);
+    background: var(--danger-color);
+    color: var(--accent-text-color);
+    border-color: var(--danger-color);
+    box-shadow: none;
+}
+
+.region-panel__close:hover {
+    background: var(--danger-color);
+    border-color: var(--outline-color);
+}
+
+
+/*
+ * Region panel metrics.
+ */
+
+.region-panel__metrics {
+    display: grid;
+    grid-auto-rows: var(--metric-row-height);
+    padding:
+        var(--spacing-md)
+        var(--spacing-md)
+        0;
+    overflow: hidden;
+}
+
+.region-panel__metric {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    align-items: center;
+    min-width: 0;
+}
+
+.region-panel__metric-label {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.region-panel__metric-value {
+    color: var(--text-color);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+
+/*
+ * Region panel metric gauges.
+ */
+
+.region-panel__gauge-container {
+    display: grid;
+    grid-template-columns: 1fr 60px;
+    align-items: center;
+    min-width: 0;
+}
+
+.region-panel__gauge {
+    position: relative;
+    height: 24px;
+    overflow: hidden;
+    background: var(--input-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--button-radius);
+}
+
+.region-panel__gauge-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: calc(
+        var(--button-radius) -
+        var(--border-width)
+    );
+}
+
+.region-panel__gauge-fill--temperature {
+    background: var(--temperature-color);
+}
+
+.region-panel__gauge-fill--moisture {
+    background: var(--moisture-color);
+}
+
+.region-panel__gauge-fill--volcanism {
+    background: var(--volcanism-color);
+}
+
+.region-panel__gauge-fill--islandDensity {
+    background: var(--island-density-color);
+}
+
+.region-panel__gauge-value {
+    color: var(--text-color);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+
+/*
+ * Region panel footer.
+ */
+
+.region-panel__footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.region-panel__expedition-button {
+    width: 180px;
+    height: 40px;
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border: 0;
+}
+
+.region-panel__expedition-button:hover:not(:disabled) {
+    background: var(--accent-bg-color);
+}
+
+.region-panel__expedition-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+
+/*
+ * Region panel tablet layout.
+ */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+
+    #regionPanel {
+        width: 360px;
+        height: 340px;
+    }
+
+    .region-panel__metric-label,
+    .region-panel__metric-value,
+    .region-panel__gauge-value {
+        font-size: 0.8rem;
+    }
+
+    .region-panel__expedition-button {
+        width: 200px;
+        height: 40px;
+    }
+}
+
+
+/*
+ * Region panel mobile layout.
+ */
+
+@media (max-width: 767px), (max-height: 599px) {
+
+    #regionPanel {
+        top: auto;
+        right: 5%;
+        bottom: var(--spacing-sm);
+        left: 5%;
+        width: auto;
+        height: min(
+            420px,
+            calc(
+                100vh -
+                (2 * var(--spacing-sm))
+            )
+        );
+    }
+
+    .region-panel__title {
+        font-size: 1.375rem;
+    }
+
+    .region-panel__metric-label,
+    .region-panel__metric-value,
+    .region-panel__gauge-value {
+        font-size: 0.875rem;
+    }
+
+    .region-panel__expedition-button {
+        width: 220px;
+        max-width: calc(
+            100% -
+            (2 * var(--spacing-md))
+        );
+        height: 50px;
+    }
+}
+
+
+/*
+ * Cartographic panel.
+ */
+
+#cartographicPanel {
+    position: fixed;
+    top: var(--spacing-lg);
+    right: var(--spacing-lg);
+    z-index: 800;
+    display: grid;
+    grid-template-rows:
+        var(--panel-header-height)
+        1fr
+        var(--panel-footer-height);
+    width: 320px;
+    height: 340px;
+    overflow: hidden;
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--panel-radius);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+
+/*
+ * Cartographic panel header.
+ */
+
+.cartographic-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding-left: var(--spacing-md);
+    background: var(--accent-bg-color);
+    color: var(--accent-text-color);
+}
+
+.cartographic-panel__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cartographic-panel__close {
+    flex: 0 0 auto;
+    margin-right: var(--spacing-sm);
+    background: var(--danger-color);
+    color: var(--accent-text-color);
+    border-color: var(--danger-color);
+    box-shadow: none;
+}
+
+.cartographic-panel__close:hover {
+    background: var(--danger-color);
+    border-color: var(--outline-color);
+}
+
+
+/*
+ * Cartographic panel metrics.
+ */
+
+.cartographic-panel__metrics {
+    display: grid;
+    grid-auto-rows: var(--metric-row-height);
+    padding:
+        var(--spacing-md)
+        var(--spacing-md)
+        0;
+    overflow: hidden;
+}
+
+.cartographic-panel__metric {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    align-items: center;
+    min-width: 0;
+}
+
+.cartographic-panel__metric-label {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cartographic-panel__metric-value {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/*
+ * Cartographic panel footer.
+ */
+
+.cartographic-panel__footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cartographic-panel__continue-button {
+    width: 180px;
+    height: 40px;
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border: 0;
+}
+
+.cartographic-panel__continue-button:hover:not(:disabled) {
+    background: var(--accent-bg-color);
+}
+
+.cartographic-panel__continue-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+
+/*
+ * Cartographic panel tablet layout.
+ */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+
+    #cartographicPanel {
+        width: 360px;
+        height: 340px;
+    }
+
+    .cartographic-panel__metric-label,
+    .cartographic-panel__metric-value {
+        font-size: 0.8rem;
+    }
+
+    .cartographic-panel__continue-button {
+        width: 200px;
+        height: 40px;
+    }
+}
+
+
+/*
+ * Cartographic panel mobile layout.
+ */
+
+@media (max-width: 767px), (max-height: 599px) {
+
+    #cartographicPanel {
+        top: auto;
+        right: 5%;
+        bottom: var(--spacing-sm);
+        left: 5%;
+        width: auto;
+        height: min(
+            420px,
+            calc(
+                100vh -
+                (2 * var(--spacing-sm))
+            )
+        );
+    }
+
+    .cartographic-panel__title {
+        font-size: 1.375rem;
+    }
+
+    .cartographic-panel__metric-label,
+    .cartographic-panel__metric-value {
+        font-size: 0.875rem;
+    }
+
+    .cartographic-panel__continue-button {
+        width: 220px;
+        max-width: calc(
+            100% -
+            (2 * var(--spacing-md))
+        );
+        height: 50px;
+    }
 }
 
 

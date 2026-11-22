@@ -65,7 +65,7 @@ import {
     GameplayHud,
     PersistenceIndicator,
     PlanetSelectionPanel,
-    RegionInfoPanel
+    RegionPanel
 }
 from "@/ui/index.js";
 
@@ -77,7 +77,8 @@ from "@/styles/index.js";
 
 Theme.initialize();
 
-
+let gameplayPersistenceInProgress =
+    false;
 const planetViewState:
     PlanetViewState = {
 
@@ -346,6 +347,53 @@ async function initialize():
     PersistenceIndicator.initialize();
 
     GameplayHud.initialize();
+
+    GameplayHud.onSave(
+        () => {
+
+            void saveGameplay()
+                .catch(
+                    (
+                        error: unknown
+                    ) => {
+
+                        Logger.error(
+                            "Failed to save gameplay."
+                        );
+
+                        console.error(
+                            error
+                        );
+                    }
+                );
+        }
+    );
+
+
+        GameplayHud.onLeave(
+            () => {
+
+                void leaveGameplay()
+                    .catch(
+                        (
+                            error: unknown
+                        ) => {
+
+                            Logger.error(
+                                "Failed to leave gameplay."
+                            );
+
+                            console.error(
+                                error
+                            );
+
+                            GameplayHud.setActionsEnabled(
+                                true
+                            );
+                        }
+                    );
+            }
+        );
 
     planetSelectionPanelInitialized =
         true;
@@ -704,6 +752,135 @@ async function loadCellNeighborhood(
         );
 
     return neighborhood;
+}
+
+async function persistGameplayState(
+    game: Game
+): Promise<void> {
+
+    const response =
+        await fetch(
+            `/api/game/${game.planetId}/${game.playerId}`,
+            {
+                method:
+                    "PUT",
+
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+
+                body:
+                    JSON.stringify({
+                        playerPosition: {
+                            bearing:
+                                game.playerPosition.bearing,
+
+                            elevation:
+                                game.playerPosition.elevation
+                        },
+
+                        playerHeading:
+                            game.playerHeading,
+
+                        currentCellId:
+                            game.currentCellId,
+
+                        exploredCells:
+                            Array.from(
+                                game.exploredCells
+                            )
+                    })
+            }
+        );
+
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+}
+
+async function saveGameplay():
+    Promise<void> {
+
+    if (
+        gameplayPersistenceInProgress
+    ) {
+
+        return;
+    }
+
+    const game =
+        planetViewState.activeGame;
+
+    if (
+        !game ||
+        !carrierState
+    ) {
+
+        throw new Error(
+            "No active gameplay state to save."
+        );
+    }
+
+    if (
+        cellTransitionInProgress
+    ) {
+
+        Logger.info(
+            "Cannot save while a cell transition is in progress."
+        );
+
+        return;
+    }
+
+
+    gameplayPersistenceInProgress =
+        true;
+
+    GameplayHud.setActionsEnabled(
+        false
+    );
+
+
+    try {
+
+        game.playerPosition =
+            carrierState.position;
+
+        game.playerHeading =
+            carrierState.heading;
+
+
+        await persistGameplayState(
+            game
+        );
+
+
+        PersistenceIndicator.flash();
+
+
+        Logger.info(
+            `Saved expedition in cell ${game.currentCellId} ` +
+            `at heading ${game.playerHeading.toFixed(
+                1
+            )}°.`
+        );
+    }
+    finally {
+
+        gameplayPersistenceInProgress =
+            false;
+
+        GameplayHud.setActionsEnabled(
+            true
+        );
+    }
 }
 
 async function persistCellTransition(
@@ -1335,12 +1512,48 @@ function updateGameplay(
     }
 }
 
-/*
-function leaveGameplay():
-    void {
+async function leaveGameplay():
+    Promise<void> {
+
+    if (
+        gameplayPersistenceInProgress
+    ) {
+
+        return;
+    }
+
+    if (
+        cellTransitionInProgress
+    ) {
+
+        Logger.info(
+            "Cannot leave gameplay while a cell transition is in progress."
+        );
+
+        return;
+    }
+
 
     gameplayUpdateEnabled =
         false;
+
+
+    try {
+
+        await saveGameplay();
+    }
+    catch (
+        error: unknown
+    ) {
+
+        gameplayUpdateEnabled =
+            true;
+
+        throw error;
+    }
+
+
+    CarrierInputService.dispose();
 
     cellTransitionInProgress =
         false;
@@ -1351,11 +1564,25 @@ function leaveGameplay():
     cellNeighborhood =
         null;
 
-    CarrierInputService.dispose();
 
     GameplayHud.hide();
+
+
+    document.title =
+        Text.get(
+            Text.application.title
+        );
+
+
+    rebuildScene();
+
+    PlanetSelectionPanel.show();
+
+
+    Logger.info(
+        "Left gameplay."
+    );
 }
-*/
 
 async function startExpedition(
     region: Region
@@ -1381,7 +1608,7 @@ async function startExpedition(
     expeditionStartInProgress =
         true;
 
-    RegionInfoPanel.setExpeditionButtonEnabled(
+    RegionPanel.setExpeditionButtonEnabled(
         false
     );
 
@@ -1412,7 +1639,7 @@ async function startExpedition(
         expeditionStartInProgress =
             false;
 
-        RegionInfoPanel.setExpeditionButtonEnabled(
+        RegionPanel.setExpeditionButtonEnabled(
             true
         );
     }

@@ -9,11 +9,6 @@ import type {
 from "@archipeligo/shared";
 
 import {
-    Factory
-}
-from "./Factory.js";
-
-import {
     ProgressWidget
 }
 from "./ProgressWidget.js";
@@ -64,6 +59,24 @@ export class PlanetSelectionPanel {
         (() => void) |
         undefined;
 
+    private static createOption(
+        value: string,
+        label: string
+    ): HTMLOptionElement {
+
+        const option =
+            document.createElement(
+                "option"
+            );
+
+        option.value =
+            value;
+
+        option.textContent =
+            label;
+
+        return option;
+    }
 
     public static initialize():
         void {
@@ -252,12 +265,10 @@ export class PlanetSelectionPanel {
         planets: readonly Planet[]
     ): void {
 
-        Factory.clearDropdown(
-            this.planetSelect
-        );
+        this.planetSelect.replaceChildren();
 
         this.planetSelect.appendChild(
-            Factory.createOption(
+            this.createOption(
                 "",
                 Text.get(
                     Text.planet.selectPlaceholder
@@ -271,7 +282,7 @@ export class PlanetSelectionPanel {
         ) {
 
             this.planetSelect.appendChild(
-                Factory.createOption(
+                this.createOption(
                     planet.id,
                     `${planet.id.substring(
                         0,
@@ -286,15 +297,13 @@ export class PlanetSelectionPanel {
         }
     }
 
-
+    
     public static setRenderModes(
         modes:
             readonly RenderModeOption[]
     ): void {
 
-        Factory.clearDropdown(
-            this.renderModeSelect
-        );
+        this.renderModeSelect.replaceChildren();
 
         for (
             const mode
@@ -302,7 +311,7 @@ export class PlanetSelectionPanel {
         ) {
 
             this.renderModeSelect.appendChild(
-                Factory.createOption(
+                this.createOption(
                     mode.value,
                     mode.label
                 )

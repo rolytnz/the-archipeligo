@@ -15,3 +15,6 @@ docs/backlog.txt
 
 #ignore database config
 server/.env
+
+#archive - old code modules that have been depreciated or superceded stored here for reference.
+/_archive/

@@ -25,9 +25,8 @@ import {
 from "@/renderers/index.js";
 
 import {
-    CartographicInfoPanel,
-    RegionInfoPanel,
-    ViewportService
+    CartographicPanel,
+    RegionPanel,
 }
 from "@/ui/index.js";
 
@@ -161,15 +160,9 @@ export function createScene(
             engine
         );
 
-    ViewportService.initialize(
-        scene
-    );
+    RegionPanel.initialize();
 
-    RegionInfoPanel.initialize(
-        scene
-    );
-
-    RegionInfoPanel.onStartExpedition(
+    RegionPanel.onStartExpedition(
         (
             region: Region
         ) => {
@@ -189,11 +182,9 @@ export function createScene(
         game
     ) {
 
-        CartographicInfoPanel.initialize(
-            scene
-        );
+        CartographicPanel.initialize();
 
-        CartographicInfoPanel.onContinueExpedition(
+        CartographicPanel.onContinueExpedition(
             () => {
 
                 events
@@ -220,7 +211,7 @@ export function createScene(
                         currentCell.regionId
                 );
 
-            CartographicInfoPanel.show(
+            CartographicPanel.show(
                 currentRegion?.name ??
                     "Unknown",
 
@@ -359,7 +350,7 @@ export function createScene(
                     region
                 );
 
-            RegionInfoPanel.show(
+            RegionPanel.show(
                 region,
                 areaKm2
             );
@@ -458,7 +449,7 @@ export function createScene(
 export function hideScenePanels():
     void {
 
-    RegionInfoPanel.hide();
+    RegionPanel.hide();
 
-    CartographicInfoPanel.hide();
+    CartographicPanel.hide();
 }

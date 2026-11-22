@@ -21,16 +21,16 @@ import type {
 }
 from "@archipeligo/shared";
 
+import {
+    RegionPanel
+}
+from "@/ui/index.js";
+
 //local
 import type {
     RenderMode
 }
 from "./RenderMode.js";
-
-import {
-    RegionInfoPanel
-}
-from "../ui/RegionInfoPanel.js";
 
 //start
 type Color =
@@ -1503,7 +1503,7 @@ export class PlanetRenderer {
                     !pick?.hit
                 ) {
 
-                    RegionInfoPanel.hide();
+                    RegionPanel.hide();
 
                     return;
                 }

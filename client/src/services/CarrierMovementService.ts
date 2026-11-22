@@ -3,10 +3,12 @@ import {
 }
 from "@archipeligo/shared";
 
+
 import type {
     CarrierState
 }
 from "@archipeligo/shared";
+
 
 import type {
     CarrierInput
@@ -76,7 +78,7 @@ export class CarrierMovementService {
         const manoeuvring =
             Math.abs(
                 speedKmH
-            ) <
+            ) <=
             this.ManoeuvringSpeedKmH;
 
         const lateralSpeedKmH =
@@ -150,6 +152,7 @@ export class CarrierMovementService {
         let newSpeed =
             speedKmH;
 
+
         if (
             input.forward &&
             !input.backward
@@ -183,8 +186,8 @@ export class CarrierMovementService {
         else if (
             Math.abs(
                 speedKmH
-            ) <
-                this.ManoeuvringSpeedKmH
+            ) <=
+            this.ManoeuvringSpeedKmH
         ) {
 
             newSpeed =
@@ -192,9 +195,10 @@ export class CarrierMovementService {
                     speedKmH,
                     0,
                     this.ManoeuvringDampingKmHPerSecond *
-                        deltaSeconds
+                    deltaSeconds
                 );
         }
+
 
         return Math.max(
             -this.MaxReverseSpeedKmH,
@@ -221,12 +225,14 @@ export class CarrierMovementService {
                 lateralSpeedKmH,
                 0,
                 this.LateralDecelerationKmHPerSecond *
-                    deltaSeconds
+                deltaSeconds
             );
         }
 
+
         let lateralInput =
             0;
+
 
         if (
             input.left &&
@@ -237,6 +243,7 @@ export class CarrierMovementService {
                 -1;
         }
 
+
         if (
             input.right &&
             !input.left
@@ -245,6 +252,7 @@ export class CarrierMovementService {
             lateralInput =
                 1;
         }
+
 
         if (
             lateralInput ===
@@ -255,19 +263,21 @@ export class CarrierMovementService {
                 lateralSpeedKmH,
                 0,
                 this.ManoeuvringDampingKmHPerSecond *
-                    deltaSeconds
+                deltaSeconds
             );
         }
+
 
         const targetSpeedKmH =
             lateralInput *
             this.MaxLateralSpeedKmH;
 
+
         return this.moveTowards(
             lateralSpeedKmH,
             targetSpeedKmH,
             this.LateralAccelerationKmHPerSecond *
-                deltaSeconds
+            deltaSeconds
         );
     }
 
@@ -291,6 +301,7 @@ export class CarrierMovementService {
             );
         }
 
+
         return this.updateUnderwayHeading(
             heading,
             speedKmH,
@@ -309,6 +320,7 @@ export class CarrierMovementService {
         let spinInput =
             0;
 
+
         if (
             input.spinLeft &&
             !input.spinRight
@@ -317,6 +329,7 @@ export class CarrierMovementService {
             spinInput =
                 -1;
         }
+
 
         if (
             input.spinRight &&
@@ -327,6 +340,7 @@ export class CarrierMovementService {
                 1;
         }
 
+
         if (
             spinInput ===
                 0
@@ -335,10 +349,12 @@ export class CarrierMovementService {
             return heading;
         }
 
+
         const headingChange =
             this.SpinDegreesPerSecond *
             spinInput *
             deltaSeconds;
+
 
         return WorldPosition.normalizeBearing(
             heading +
@@ -362,8 +378,10 @@ export class CarrierMovementService {
             return heading;
         }
 
+
         let turnInput =
             0;
+
 
         if (
             input.left &&
@@ -374,6 +392,7 @@ export class CarrierMovementService {
                 -1;
         }
 
+
         if (
             input.right &&
             !input.left
@@ -383,6 +402,7 @@ export class CarrierMovementService {
                 1;
         }
 
+
         if (
             turnInput ===
                 0
@@ -390,6 +410,7 @@ export class CarrierMovementService {
 
             return heading;
         }
+
 
         const speedMetersPerSecond =
             speedKmH /
@@ -415,6 +436,7 @@ export class CarrierMovementService {
             turnInput *
             deltaSeconds;
 
+
         return WorldPosition.normalizeBearing(
             heading +
             headingChange
@@ -435,10 +457,11 @@ export class CarrierMovementService {
 
             return Math.min(
                 current +
-                    maximumChange,
+                maximumChange,
                 target
             );
         }
+
 
         if (
             current >
@@ -447,10 +470,11 @@ export class CarrierMovementService {
 
             return Math.max(
                 current -
-                    maximumChange,
+                maximumChange,
                 target
             );
         }
+
 
         return target;
     }
