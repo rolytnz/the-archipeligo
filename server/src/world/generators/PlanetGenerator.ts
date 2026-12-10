@@ -3,7 +3,8 @@ import {
     DefaultRegionSmoothingService,
     Logger,
     PlanetConstants,
-    PlanetMath
+    PlanetMath,
+    PlanetView
 }
 from "@archipeligo/shared";
 
@@ -73,6 +74,12 @@ export class PlanetGenerator {
                 effectiveMasterSeed
             );
 
+
+        const planetId =
+            `planet-${planetSeed.toString(
+                16
+            )}`;
+
         onProgress?.(
             1,
             "Generating Proto-Regions"
@@ -133,18 +140,8 @@ export class PlanetGenerator {
             pass++
         ) {
 
-            const percent =
-                3 +
-                Math.floor(
-                    (
-                        pass /
-                        PlanetConstants
-                            .RegionRelaxationPasses
-                    ) * 20
-                );
-
             onProgress?.(
-                percent,
+                3 + pass,
                 `Relaxing Regions (${pass + 1}/${PlanetConstants.RegionRelaxationPasses})`
             );
 
@@ -166,7 +163,7 @@ export class PlanetGenerator {
         }
 
         onProgress?.(
-            5,
+            3 + PlanetConstants.RegionRelaxationPasses,
             "Growing Regions"
         );
 
@@ -240,11 +237,147 @@ export class PlanetGenerator {
                 this.seedService
             );
 
+
         regionNamingService.name(
             planetSeed,
             regions
         );
 
+
+        /*
+        * Capture the completed sd5 strategic
+        * planet view before generating the
+        * sd8 gameplay mesh.
+        */
+
+        const regionVertexCount =
+            regionMesh.vertices.length /
+            3;
+
+
+        if (
+            !Number.isInteger(
+                regionVertexCount
+            )
+        ) {
+
+            throw new Error(
+                "Region mesh vertices do not contain complete XYZ coordinates."
+            );
+        }
+
+
+        if (
+            regionMesh.cells.length !==
+                regionVertexCount
+        ) {
+
+            throw new Error(
+                `Region mesh has ${regionVertexCount} vertices ` +
+                `but ${regionMesh.cells.length} cells.`
+            );
+        }
+
+
+        const vertexRegionIds =
+            new Uint8Array(
+                regionVertexCount
+            );
+
+
+        for (
+            let vertexIndex = 0;
+            vertexIndex <
+                regionVertexCount;
+            vertexIndex++
+        ) {
+
+            const cell =
+                regionMesh.cells[
+                    vertexIndex
+                ];
+
+
+            if (
+                !cell
+            ) {
+
+                throw new Error(
+                    `Region mesh cell '${vertexIndex}' was not found.`
+                );
+            }
+
+
+            if (
+                cell.id !==
+                    vertexIndex
+            ) {
+
+                throw new Error(
+                    `Region mesh cell '${cell.id}' does not match ` +
+                    `vertex index '${vertexIndex}'.`
+                );
+            }
+
+
+            //
+            // Uint8Array silently wraps values
+            // outside 0-255 (300 becomes 44),
+            // so check before narrowing.
+            //
+            if (
+                !Number.isInteger(
+                    cell.regionId
+                ) ||
+                cell.regionId < 0 ||
+                cell.regionId > 255
+            ) {
+
+                throw new Error(
+                    `Region ID '${cell.regionId}' on vertex ` +
+                    `'${vertexIndex}' does not fit in one byte.`
+                );
+            }
+
+
+            vertexRegionIds[
+                vertexIndex
+            ] =
+                cell.regionId;
+        }
+
+
+        const planetView =
+            new PlanetView(
+                planetId,
+                new Float32Array(
+                    regionMesh.vertices
+                ),
+                new Uint16Array(
+                    regionMesh.indices
+                ),
+                vertexRegionIds
+            );
+
+
+        Logger.info(
+            "Planet view captured",
+            {
+                planetId:
+                    planetView.planetId,
+
+                vertices:
+                    planetView.vertexCount,
+
+                triangles:
+                    planetView.triangleCount,
+
+                regionMappings:
+                    planetView.vertexRegionIds.length
+            }
+        );
+
+        
         onProgress?.(
             8,
             "Generating Gameplay Mesh"
@@ -321,7 +454,7 @@ export class PlanetGenerator {
         const planet: Planet = {
 
             id:
-                `planet-${planetSeed.toString(16)}`,
+                planetId,
 
             name:
                 `Planet ${planetSeed.toString(16)}`,
@@ -350,7 +483,9 @@ export class PlanetGenerator {
 
             regions,
 
-            mesh
+            mesh,
+
+            planetView
         };
     }
 
@@ -458,7 +593,7 @@ export class PlanetGenerator {
 
         const accumulators =
             new Map<
-                string,
+                number,
                 {
                     x: number;
                     y: number;
@@ -561,7 +696,7 @@ export class PlanetGenerator {
 
         const regionCounts =
             new Map<
-                string,
+                number,
                 number
             >();
 

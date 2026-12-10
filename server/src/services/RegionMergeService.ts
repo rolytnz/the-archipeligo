@@ -59,7 +59,7 @@ export class RegionMergeService
             );
 
         const unassignedRegionIds =
-            new Set<string>(
+            new Set<number>(
                 protoRegions.map(
                     (
                         region: Region
@@ -69,7 +69,7 @@ export class RegionMergeService
             );
 
         const groups:
-            string[][] =
+            number[][] =
             [];
 
         const tripleCount =
@@ -174,12 +174,12 @@ export class RegionMergeService
     private buildAdjacency(
         regions: Region[],
         mesh: PlanetMesh
-    ): Map<string, Set<string>> {
+    ): Map<number, Set<number>> {
 
         const adjacency =
             new Map<
-                string,
-                Set<string>
+                number,
+                Set<number>
             >();
 
         for (
@@ -188,7 +188,7 @@ export class RegionMergeService
         ) {
             adjacency.set(
                 region.id,
-                new Set<string>()
+                new Set<number>()
             );
         }
 
@@ -265,9 +265,9 @@ export class RegionMergeService
         planetSeed: bigint,
         domain: string,
         requiredSize: number,
-        unassignedRegionIds: Set<string>,
-        adjacency: Map<string, Set<string>>
-    ): string[] {
+        unassignedRegionIds: Set<number>,
+        adjacency: Map<number, Set<number>>
+    ): number[] {
 
         const orderedRegionIds =
             this.orderRegionIds(
@@ -317,19 +317,19 @@ export class RegionMergeService
     private tryBuildGroup(
         planetSeed: bigint,
         domain: string,
-        startingRegionId: string,
+        startingRegionId: number,
         requiredSize: number,
-        unassignedRegionIds: Set<string>,
-        adjacency: Map<string, Set<string>>
-    ): string[] {
+        unassignedRegionIds: Set<number>,
+        adjacency: Map<number, Set<number>>
+    ): number[] {
 
         const group:
-            string[] = [
+            number[] = [
                 startingRegionId
             ];
 
         const groupIds =
-            new Set<string>(
+            new Set<number>(
                 group
             );
 
@@ -337,7 +337,7 @@ export class RegionMergeService
             group.length < requiredSize
         ) {
             const candidates =
-                new Set<string>();
+                new Set<number>();
 
             for (
                 const regionId
@@ -392,7 +392,7 @@ export class RegionMergeService
                 orderedCandidates[0];
 
             if (
-                !selectedRegionId
+                selectedRegionId === undefined
             ) {
                 break;
             }
@@ -412,15 +412,15 @@ export class RegionMergeService
     private orderRegionIds(
         planetSeed: bigint,
         domain: string,
-        regionIds: Iterable<string>
-    ): string[] {
+        regionIds: Iterable<number>
+    ): number[] {
 
         return [
             ...regionIds
         ]
         .map(
             (
-                regionId: string
+                regionId: number
             ) => {
 
                 const seed =
@@ -455,7 +455,8 @@ export class RegionMergeService
                     return 1;
                 }
 
-                return left.regionId.localeCompare(
+                return (
+                    left.regionId -
                     right.regionId
                 );
             }
@@ -469,13 +470,13 @@ export class RegionMergeService
     private buildMergedRegions(
         planetSeed: bigint,
         protoRegions: Region[],
-        groups: string[][],
+        groups: number[][],
         mesh: PlanetMesh
     ): Region[] {
 
         const protoRegionLookup =
             new Map<
-                string,
+                number,
                 Region
             >();
 
@@ -496,8 +497,8 @@ export class RegionMergeService
 
         const protoToFinalRegionId =
             new Map<
-                string,
-                string
+                number,
+                number
             >();
 
         for (
@@ -506,7 +507,7 @@ export class RegionMergeService
             regionIndex++
         ) {
             const finalRegionId =
-                `region-${regionIndex}`;
+                regionIndex;
 
             const group =
                 groups[
@@ -540,7 +541,7 @@ export class RegionMergeService
                 );
 
             if (
-                !finalRegionId
+                finalRegionId === undefined
             ) {
                 throw new Error(
                     `No merged region found for proto-region '${cell.regionId}'.`
@@ -575,7 +576,7 @@ export class RegionMergeService
             }
 
             const finalRegionId =
-                `region-${regionIndex}`;
+                regionIndex;
 
             const mergedRegion =
                 this.buildMergedRegion(
@@ -599,10 +600,10 @@ export class RegionMergeService
     private buildMergedRegion(
         planetSeed: bigint,
         regionIndex: number,
-        regionId: string,
-        protoRegionIds: string[],
-        protoRegionLookup: Map<string, Region>,
-        protoRegionCellCounts: Map<string, number>,
+        regionId: number,
+        protoRegionIds: number[],
+        protoRegionLookup: Map<number, Region>,
+        protoRegionCellCounts: Map<number, number>,
         mesh: PlanetMesh
     ): Region {
 
@@ -741,7 +742,7 @@ export class RegionMergeService
     }
 
     private calculateRegionSite(
-        regionId: string,
+        regionId: number,
         mesh: PlanetMesh
     ): Region["site"] {
 
@@ -805,11 +806,11 @@ export class RegionMergeService
 
     private countRegionCells(
         mesh: PlanetMesh
-    ): Map<string, number> {
+    ): Map<number, number> {
 
         const counts =
             new Map<
-                string,
+                number,
                 number
             >();
 

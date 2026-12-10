@@ -3,28 +3,38 @@ import {
 }
 from "../models/index.js";
 
+import {
+    CarrierLoadout
+}
+from "./index.js";
+
 export interface Game {
 
-    planetId: string;
+    planetId:
+        string;
 
-    playerId: string;
+    playerId:
+        string;
 
-    playerPosition: WorldPosition;
-
-    //
-    // Carrier heading in degrees:
-    // 0   = north
-    // 90  = east
-    // 180 = south
-    // 270 = west
-    //
+    playerPosition:
+        WorldPosition;
 
     playerHeading:
+        // Carrier heading in degrees:
+        // 0   = north
+        // 90  = east
+        // 180 = south
+        // 270 = west
         number;
 
-    currentCellId: number;
+    currentCellId:
+        number;
 
-    exploredCells: Uint8Array;
+    exploredCells:
+        Uint8Array;
+
+    carrierLoadout:
+        CarrierLoadout;
 }
 
 export function markCellExplored(

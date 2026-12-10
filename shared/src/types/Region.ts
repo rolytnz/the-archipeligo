@@ -7,7 +7,7 @@ export interface Region {
     /**
      * Unique region identifier.
      */
-    id: string;
+    id: number;
 
     /**
      * Display name.

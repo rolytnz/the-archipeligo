@@ -1,12 +1,25 @@
+// GameplayRenderer.ts
+// CREATED: 2026-12-02 08:52 NZDT
+
 import * as BABYLON
 from "@babylonjs/core";
 
 import type {
     CarrierState,
+    Game,
     Region,
     WorldPosition
 }
 from "@archipeligo/shared";
+
+import {
+    type Carrier,
+    type CarrierConfigurator,
+    CarrierRideController,
+    createCarrier,
+    createCarrierConfigurator
+}
+from "../objects/index.js";
 
 import {
     CarrierDebugTrail
@@ -21,8 +34,32 @@ from "./OceanRenderer.js";
 
 export class GameplayRenderer {
 
+    //
+    // Positioning node: east/north offset
+    // and heading, always at the waterline
+    // (y = 0). The camera and ocean follow
+    // this node.
+    //
     private static carrier:
         BABYLON.TransformNode | null =
+            null;
+
+    //
+    // Primitive-built model, parented to the
+    // positioning node. setRideHeight() moves
+    // its own root vertically, so the two
+    // never fight over position.
+    //
+    private static carrierModel:
+        Carrier | null =
+            null;
+
+    private static configurator:
+        CarrierConfigurator | null =
+        null;
+
+    private static rideController:
+        CarrierRideController | null =
             null;
 
     private static carrierDebugTrail:
@@ -43,7 +80,8 @@ export class GameplayRenderer {
         state: CarrierState,
         renderOrigin: WorldPosition,
         planetRadiusKm: number,
-        region: Region
+        region: Region,
+        game: Game
     ): void {
 
         this.clearScene(
@@ -60,8 +98,10 @@ export class GameplayRenderer {
                 region
             );
 
-        this.createCarrier(
-            scene
+        this.createCarrierNode(
+            scene,
+            state,
+            game
         );
 
         this.carrierDebugTrail =
@@ -122,6 +162,11 @@ export class GameplayRenderer {
             planetRadiusKm
         );
 
+        this.updateRideHeight(
+            state,
+            deltaMilliseconds
+        );
+
         this.oceanRenderer
             ?.update(
                 this.carrier.position,
@@ -161,6 +206,12 @@ export class GameplayRenderer {
             );
     }
 
+    public static getConfigurator():
+        CarrierConfigurator | null {
+
+        return this.configurator;
+
+    }
 
     private static updateCarrierTransform(
         state: CarrierState,
@@ -203,6 +254,34 @@ export class GameplayRenderer {
     }
 
 
+    //
+    // Hullborne below 50 km/h, rising to
+    // foilborne by 150 km/h, rate-limited
+    // by the ride controller.
+    //
+    private static updateRideHeight(
+        state: CarrierState,
+        deltaMilliseconds: number
+    ): void {
+
+        if (
+            !this.carrierModel ||
+            !this.rideController
+        ) {
+
+            return;
+        }
+
+        this.carrierModel.setRideHeight(
+            this.rideController.update(
+                state.speedKmH,
+                deltaMilliseconds /
+                1000
+            )
+        );
+    }
+
+
     private static clearScene(
         scene: BABYLON.Scene
     ): void {
@@ -217,6 +296,27 @@ export class GameplayRenderer {
             ?.dispose();
 
         this.oceanRenderer =
+            null;
+
+        //
+        // Disposes the model's meshes and
+        // its materials (the loops below
+        // only catch meshes and nodes).
+        //
+
+        this.configurator
+            ?.dispose();
+
+        this.configurator =
+            null;
+
+        this.carrierModel
+            ?.dispose();
+
+        this.carrierModel =
+            null;
+
+        this.rideController =
             null;
 
         this.carrier =
@@ -347,88 +447,61 @@ export class GameplayRenderer {
             1.5;
     }
 
+    //
+    // Both use metres, +Z forward and the
+    // waterline at y = 0, so the model needs
+    // no scale or rotation offset.
+    //
 
-    private static createCarrier(
-        scene: BABYLON.Scene
+    private static createCarrierNode(
+        scene: BABYLON.Scene,
+        state: CarrierState,
+        game: Game
     ): void {
 
         const carrier =
             new BABYLON.TransformNode(
-                "carrier",
+                "carrierAnchor",
                 scene
             );
 
-        const hull =
-            BABYLON.MeshBuilder
-                .CreateBox(
+        const rideController =
+            new CarrierRideController(
+                state.speedKmH
+            );
 
-                    "carrierHull",
+        const model =
+            createCarrier(
+                scene,
+                {
+                    rideHeight:
+                        rideController.rideHeight,
+                    
+                    loadout:
+                        game.carrierLoadout,
+                }
+            );
 
-                    {
-                        width:
-                            80,
-
-                        height:
-                            30,
-
-                        depth:
-                            250
-                    },
-
-                    scene
-                );
-
-        hull.parent =
+        model.root.parent =
             carrier;
-
-        hull.position.y =
-            15;
-
-
-        //
-        // Temporary bow marker.
-        //
-        // Babylon positive Z is treated as
-        // the carrier's forward direction.
-        //
-
-        const bow =
-            BABYLON.MeshBuilder
-                .CreateCylinder(
-
-                    "carrierBow",
-
-                    {
-                        height:
-                            30,
-
-                        diameterTop:
-                            0,
-
-                        diameterBottom:
-                            60,
-
-                        tessellation:
-                            4
-                    },
-
-                    scene
-                );
-
-        bow.parent =
-            carrier;
-
-        bow.position.y =
-            15;
-
-        bow.position.z =
-            120;
-
-        bow.rotation.x =
-            Math.PI /
-            2;
 
         this.carrier =
             carrier;
+
+        this.carrierModel =
+            model;
+        
+        this.configurator =
+            createCarrierConfigurator(
+                scene,
+                model,
+                {
+                    enabled:
+                        false,
+                },
+        );
+
+        this.rideController =
+            rideController;
     }
 }

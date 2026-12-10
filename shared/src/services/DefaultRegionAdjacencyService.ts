@@ -4,38 +4,45 @@ import type {
 }
 from "../types/index.js";
 
+
 import type {
     RegionAdjacencyService
 }
 from "./RegionAdjacencyService.js";
 
+
 export class DefaultRegionAdjacencyService
 implements RegionAdjacencyService {
+
 
     public build(
         cells: Cell[],
         neighbors: Int32Array
     ): RegionGraph {
 
+
         const adjacency =
             new Map<
-                string,
-                Set<string>
+                number,
+                Set<number>
             >();
+
 
         for (
             const cell
             of cells
         ) {
 
+
             adjacency.set(
                 cell.regionId,
                 adjacency.get(
                     cell.regionId
                 ) ??
-                new Set()
+                new Set<number>()
             );
         }
+
 
         for (
             let cellId = 0;
@@ -43,14 +50,18 @@ implements RegionAdjacencyService {
             cellId++
         ) {
 
+
             const cell =
                 cells[cellId];
+
 
             const regionId =
                 cell.regionId;
 
+
             const offset =
                 cellId * 6;
+
 
             for (
                 let i = 0;
@@ -58,30 +69,37 @@ implements RegionAdjacencyService {
                 i++
             ) {
 
+
                 const neighborId =
                     neighbors[
                         offset + i
                     ];
 
+
                 if (
                     neighborId < 0
                 ) {
 
+
                     continue;
                 }
+
 
                 const neighborRegionId =
                     cells[
                         neighborId
                     ].regionId;
 
+
                 if (
                     regionId ===
                     neighborRegionId
                 ) {
 
+
                     continue;
                 }
+
 
                 adjacency
                     .get(
@@ -90,6 +108,7 @@ implements RegionAdjacencyService {
                     ?.add(
                         neighborRegionId
                     );
+
 
                 adjacency
                     .get(
@@ -100,6 +119,7 @@ implements RegionAdjacencyService {
                     );
             }
         }
+
 
         return {
             adjacency

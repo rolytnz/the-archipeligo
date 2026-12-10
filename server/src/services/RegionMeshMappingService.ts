@@ -115,7 +115,7 @@ export class RegionMeshMappingService
         position: WorldPosition,
         regionMesh: PlanetMesh,
         nearestCellId: number
-    ): string {
+    ): number {
 
         const nearestCell =
             regionMesh.cells[
@@ -159,7 +159,7 @@ export class RegionMeshMappingService
 
         const regionScores =
             new Map<
-                string,
+                number,
                 number
             >();
 

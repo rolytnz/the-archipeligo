@@ -100,11 +100,19 @@ export class GameplayHud {
         HTMLButtonElement | null =
             null;
 
+    private static refitButton:
+        HTMLButtonElement | null =
+        null;
+
     private static leaveButton:
         HTMLButtonElement | null =
             null;
 
     private static saveHandler:
+        (() => void) |
+        undefined;
+
+    private static refitHandler:
         (() => void) |
         undefined;
 
@@ -177,6 +185,15 @@ export class GameplayHud {
                 false;
         }
 
+        if (
+            this.refitButton
+        ) {
+
+            this.refitButton.hidden =
+                false;
+
+        }
+
         this.setActionsEnabled(
             true
         );
@@ -216,6 +233,15 @@ export class GameplayHud {
                 true;
         }
 
+        if (
+            this.refitButton
+        ) {
+
+            this.refitButton.hidden =
+                true;
+
+        }
+
         this.speedGauge
             ?.classList
             .remove(
@@ -244,6 +270,14 @@ export class GameplayHud {
             handler;
     }
 
+    public static onRefit(
+        handler: () => void
+    ): void {
+
+        this.refitHandler =
+            handler;
+
+    }
 
     public static onLeave(
         handler: () => void
@@ -272,6 +306,15 @@ export class GameplayHud {
             this.leaveButton.disabled =
                 !enabled;
         }
+
+        if (
+            this.refitButton
+        ) {
+
+            this.refitButton.disabled =
+                !enabled;
+
+        }        
 
         if (
             !enabled
@@ -548,7 +591,6 @@ export class GameplayHud {
             saveIcon
         );
 
-
         saveButton.addEventListener(
             "click",
             () => {
@@ -564,10 +606,71 @@ export class GameplayHud {
             }
         );
 
+        const refitButton =
+            document.createElement(
+                "button"
+            );
+
+        refitButton.id =
+            "refitGameplayButton";
+
+        refitButton.type =
+            "button";
+
+        refitButton.className =
+            "iconButton gameplay-hud__refit-button";
+
+        refitButton.setAttribute(
+            "aria-label",
+            "Configure carrier loadout"
+        );
+
+        refitButton.setAttribute(
+            "title",
+            "Configure carrier loadout"
+        );
+
+        const refitIcon =
+            document.createElement(
+                "i"
+            );
+
+        refitIcon.className =
+            "fa-solid fa-screwdriver-wrench";
+
+        refitIcon.setAttribute(
+            "aria-hidden",
+            "true"
+        );
+
+        refitButton.appendChild(
+            refitIcon
+        );
+
+        refitButton.addEventListener(
+            "click",
+            () => {
+
+                if (
+                    refitButton.disabled
+                ) {
+
+                    return;
+
+                }
+
+                this.refitHandler?.();
+
+            }
+        );
+
         leaveButton.hidden =
             true;
 
         saveButton.hidden =
+            true;
+
+        refitButton.hidden =
             true;
 
         document.body.appendChild(
@@ -578,12 +681,18 @@ export class GameplayHud {
             saveButton
         );
 
+        document.body.appendChild(
+            refitButton
+        );
 
         this.leaveButton =
             leaveButton;
 
         this.saveButton =
             saveButton;
+
+        this.refitButton =
+            refitButton;
     }
 
     private static createSpeedGauge():

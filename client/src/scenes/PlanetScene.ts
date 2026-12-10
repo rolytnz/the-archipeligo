@@ -1,32 +1,33 @@
+// PlanetScene.ts
+// CREATED: 2026-12-02 08:35 NZDT
+
 import * as BABYLON
 from "@babylonjs/core";
 
 import {
-    Logger
+    Logger,
+    type PlanetViewState,
+    type Region
 }
 from "@archipeligo/shared";
 
-import type {
-    Cell,
-    PlanetGenerationResult,
-    PlanetViewState,
-    Region
-}
-from "@archipeligo/shared";
-
-import type {
-    RenderMode
+import {
+    PlanetRenderer,
+    type RenderMode
 }
 from "@/renderers/index.js";
 
 import {
-    PlanetRenderer
+    type StrategicPlanet,
+    countRegionVertices,
+    findRegionAt,
+    regionAreaKm2
 }
-from "@/renderers/index.js";
+from "@/types/index.js";
 
 import {
     CartographicPanel,
-    RegionPanel,
+    RegionPanel
 }
 from "@/ui/index.js";
 
@@ -54,46 +55,11 @@ export interface PlanetSceneEvents {
 export function createScene(
     engine: BABYLON.Engine,
     canvas: HTMLCanvasElement,
-    planetData: PlanetGenerationResult,
+    strategicPlanet: StrategicPlanet,
     renderMode: RenderMode,
     planetViewState: PlanetViewState,
     events?: PlanetSceneEvents
 ): BABYLON.Scene {
-
-    function regionAreaKm2(
-        planetData: PlanetGenerationResult,
-        region: Region
-    ): number {
-
-        const {
-            planet,
-            mesh
-        } = planetData;
-
-        const regionCellCount =
-            mesh.cells.filter(
-                (
-                    cell: Cell
-                ) =>
-                    cell.regionId ===
-                    region.id
-            ).length;
-
-        const totalCellCount =
-            mesh.cells.length;
-
-        const planetAreaKm2 =
-            4 *
-            Math.PI *
-            planet.radiusKm *
-            planet.radiusKm;
-
-        return (
-            planetAreaKm2 *
-            regionCellCount
-        ) /
-        totalCellCount;
-    }
 
 
     function createPoleMarker(
@@ -160,6 +126,17 @@ export function createScene(
             engine
         );
 
+
+    //
+    // Region areas come from sd5 vertex
+    // counts, computed once per scene.
+    //
+    const regionVertexCounts =
+        countRegionVertices(
+            strategicPlanet.view
+        );
+
+
     RegionPanel.initialize();
 
     RegionPanel.onStartExpedition(
@@ -174,6 +151,7 @@ export function createScene(
                 );
         }
     );
+
 
     const game =
         planetViewState.activeGame;
@@ -193,41 +171,29 @@ export function createScene(
             }
         );
 
-        const currentCell =
-            planetData.mesh.cells[
-                game.currentCellId
-            ];
-
-        if (
-            currentCell
-        ) {
-
-            const currentRegion =
-                planetData.regions.find(
-                    (
-                        region: Region
-                    ) =>
-                        region.id ===
-                        currentCell.regionId
-                );
-
-            CartographicPanel.show(
-                currentRegion?.name ??
-                    "Unknown",
-
-                `${game.playerPosition.bearing.toFixed(
-                    2
-                )}°, ` +
-                `${game.playerPosition.elevation.toFixed(
-                    2
-                )}°`,
-
-                0,
-
-                0
+        const currentRegion =
+            findRegionAt(
+                strategicPlanet,
+                game.playerPosition
             );
-        }
+
+        CartographicPanel.show(
+            currentRegion?.name ??
+                "Unknown",
+
+            `${game.playerPosition.bearing.toFixed(
+                2
+            )}°, ` +
+            `${game.playerPosition.elevation.toFixed(
+                2
+            )}°`,
+
+            0,
+
+            0
+        );
     }
+
 
     scene.clearColor =
         Theme.toColor4(
@@ -318,16 +284,15 @@ export function createScene(
     fillLight.intensity =
         0.7;
 
-    PlanetRenderer.setSelectedRegionId(
-        planetViewState
-            .selectedRegion
-            ?.id ??
-            null
-    );
 
+    //
+    // The renderer reads and writes the
+    // selected Region on planetViewState
+    // directly; there is no separate copy.
+    //
     PlanetRenderer.render(
         scene,
-        planetData,
+        strategicPlanet,
         renderMode,
         planetViewState,
         (
@@ -340,7 +305,8 @@ export function createScene(
 
             const areaKm2 =
                 regionAreaKm2(
-                    planetData,
+                    strategicPlanet,
+                    regionVertexCounts,
                     region
                 );
 
@@ -356,6 +322,7 @@ export function createScene(
             );
         }
     );
+
 
     const planetMesh =
         scene.getMeshByName(
@@ -391,7 +358,6 @@ export function createScene(
     // Each thin cylinder begins at the pole
     // surface and extends slightly outward.
     //
-
     createPoleMarker(
         scene,
         planetMesh,
@@ -425,7 +391,6 @@ export function createScene(
     // rotation rate remains stable at different
     // frame rates.
     //
-
     const rotationRadiansPerSecond =
         0.03;
 

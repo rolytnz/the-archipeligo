@@ -1,10 +1,9 @@
-import type {
-    Game
-}
-from "@archipeligo/shared";
 
 import {
-    WorldPosition
+    type Game,
+    WorldPosition,
+    CarrierLoadoutCodec,
+    Logger
 }
 from "@archipeligo/shared";
 
@@ -18,11 +17,7 @@ import {
 }
 from "../index.js";
 
-
-//
-// Start
-//
-
+// start
 
 export class PostgresGameRepository
 implements IGameRepository {
@@ -33,6 +28,12 @@ implements IGameRepository {
 
         const pool =
             DatabaseFactory.getPool();
+
+        Logger.debug(
+            `Saving carrier loadout: ${JSON.stringify(
+                game.carrierLoadout,
+            )}`,
+        );
 
         await pool.query(
             `
@@ -47,6 +48,8 @@ implements IGameRepository {
 
                 current_cell_id,
 
+                carrier_loadout,
+
                 explored_cells
             )
             values
@@ -57,7 +60,8 @@ implements IGameRepository {
                 $4,
                 $5,
                 $6,
-                $7
+                $7,
+                $8
             )
             on conflict
             (
@@ -81,6 +85,9 @@ implements IGameRepository {
                 explored_cells =
                     excluded.explored_cells,
 
+                carrier_loadout =
+                    excluded.carrier_loadout,
+
                 updated_at =
                     now()
             `,
@@ -96,6 +103,12 @@ implements IGameRepository {
                 game.playerHeading,
 
                 game.currentCellId,
+
+                Buffer.from(
+                    CarrierLoadoutCodec.encode(
+                        game.carrierLoadout,
+                    ),
+                ),
 
                 Buffer.from(
                     game.exploredCells
@@ -121,6 +134,12 @@ implements IGameRepository {
                 "begin"
             );
 
+            Logger.debug(
+                `Saving carrier loadout: ${JSON.stringify(
+                    game.carrierLoadout,
+                )}`,
+            );
+
             const result =
                 await client.query(
                     `
@@ -130,7 +149,8 @@ implements IGameRepository {
                         player_elevation = $4,
                         player_heading = $5,
                         current_cell_id = $6,
-                        explored_cells = $7,
+                        carrier_loadout = $7,
+                        explored_cells = $8,
                         updated_at = now()
                     where
                         planet_id = $1
@@ -149,6 +169,12 @@ implements IGameRepository {
                         game.playerHeading,
 
                         game.currentCellId,
+
+                        Buffer.from(
+                            CarrierLoadoutCodec.encode(
+                                game.carrierLoadout,
+                            ),
+                        ),
 
                         Buffer.from(
                             game.exploredCells
@@ -230,6 +256,7 @@ implements IGameRepository {
                     player_elevation,
                     player_heading,
                     current_cell_id,
+                    carrier_loadout,
                     explored_cells
                 from game
                 where
@@ -329,6 +356,7 @@ implements IGameRepository {
                     player_elevation,
                     player_heading,
                     current_cell_id,
+                    carrier_loadout,
                     explored_cells
                 from game
                 where
@@ -361,6 +389,19 @@ implements IGameRepository {
             any
         >
     ): Game {
+
+        const carrierLoadout =
+            CarrierLoadoutCodec.decode(
+                new Uint8Array(
+                    row.carrier_loadout,
+                ),
+            );
+
+        Logger.debug(
+            `Loaded carrier loadout: ${JSON.stringify(
+                carrierLoadout,
+            )}`,
+        );
 
         return {
 
@@ -395,7 +436,10 @@ implements IGameRepository {
             exploredCells:
                 new Uint8Array(
                     row.explored_cells
-                )
+                ),
+            
+            carrierLoadout
+            
         };
     }
 }

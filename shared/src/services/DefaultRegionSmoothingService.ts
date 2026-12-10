@@ -4,13 +4,16 @@ import type {
 }
 from "../types/index.js";
 
+
 import type {
     RegionSmoothingService
 }
 from "./RegionSmoothingService.js";
 
+
 export class DefaultRegionSmoothingService
     implements RegionSmoothingService {
+
 
     public smooth(
         regions: Region[],
@@ -27,16 +30,19 @@ export class DefaultRegionSmoothingService
         maximum: number = 1
     ): void {
 
+
         const regionLookup =
             new Map<
-                string,
+                number,
                 Region
             >();
+
 
         for (
             const region
             of regions
         ) {
+
 
             regionLookup.set(
                 region.id,
@@ -44,32 +50,38 @@ export class DefaultRegionSmoothingService
             );
         }
 
+
         for (
             let pass = 0;
             pass < passes;
             pass++
         ) {
 
+
             const updates =
                 new Map<
-                    string,
+                    number,
                     number
                 >();
+
 
             for (
                 const region
                 of regions
             ) {
 
+
                 const neighbors =
                     graph.adjacency.get(
                         region.id
                     );
 
+
                 if (
                     !neighbors ||
                     neighbors.size === 0
                 ) {
+
 
                     updates.set(
                         region.id,
@@ -78,82 +90,105 @@ export class DefaultRegionSmoothingService
                         )
                     );
 
+
                     continue;
                 }
+
 
                 let total =
                     selector(
                         region
                     );
 
+
                 let count =
                     1;
+
 
                 for (
                     const neighborId
                     of neighbors
                 ) {
 
+
                     const neighbor =
                         regionLookup.get(
                             neighborId
                         );
 
+
                     if (
                         !neighbor
                     ) {
 
+
                         continue;
                     }
+
 
                     total +=
                         selector(
                             neighbor
                         );
 
+
                     count++;
                 }
 
+
                 updates.set(
 
+
                     region.id,
+
 
                     total / count
                 );
             }
+
 
             //
             // Apply updates after
             // entire pass completes.
             //
 
+
             for (
                 const region
                 of regions
             ) {
+
 
                 const value =
                     updates.get(
                         region.id
                     );
 
+
                 if (
                     value ===
                     undefined
                 ) {
 
+
                     continue;
                 }
 
+
                 setter(
+
 
                     region,
 
+
                     this.clamp(
+
 
                         value,
 
+
                         minimum,
+
 
                         maximum
                     )
@@ -162,15 +197,19 @@ export class DefaultRegionSmoothingService
         }
     }
 
+
     private clamp(
         value: number,
         minimum: number,
         maximum: number
     ): number {
 
+
         return Math.max(
 
+
             minimum,
+
 
             Math.min(
                 maximum,

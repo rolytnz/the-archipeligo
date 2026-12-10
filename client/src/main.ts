@@ -1,29 +1,34 @@
+// main.ts
+// CREATED: 2026-12-02 07:51 NZDT
+
 // modules
 import * as BABYLON
 from "@babylonjs/core";
 
 
 // shared
-import type {
-    CarrierState,
-    Cell,
-    CellNeighborhood,
-    Game,
-    Planet,
-    PlanetGenerationResult,
-    PlanetViewState,
-    PlayerProfile,
-    Region
-}
-from "@archipeligo/shared";
-
 import {
+    type CarrierState,
+    type Cell,
+    type CellNeighborhood,
+    type ExplorationOverlay,
+    type Game,
+    type Planet,
+    type PlanetSummary,
+    type PlanetView,
+    type PlanetViewState,
+    type PlayerProfile,
+    type Region,
+    CellNeighborhoodCodec,
+    ExplorationCodec,
+    GameCodec,
     LocalizationService,
     Logger,
     LogLevel,
     markCellExplored,
-    Text,
-    WorldPosition
+    PlanetSummaryCodec,
+    PlanetViewCodec,
+    Text
 }
 from "@archipeligo/shared";
 
@@ -34,17 +39,20 @@ Logger.setLevel(
 
 
 // local
-import type {
-    RenderMode
+import {
+    type RenderMode,
+    GameplayRenderer,
+    getRenderModes,
+    isRenderMode,
+    PlanetRenderer
 }
 from "@/renderers/index.js";
 
 import {
-    GameplayRenderer,
-    getRenderModes,
-    isRenderMode
+    type StrategicPlanet,
+    findRegionAt
 }
-from "@/renderers/index.js";
+from "@/types/index.js";
 
 import {
     createScene,
@@ -62,6 +70,7 @@ import {
 from "@/services/index.js";
 
 import {
+    CarrierRefitPanel,
     GameplayHud,
     PersistenceIndicator,
     PlanetSelectionPanel,
@@ -139,7 +148,7 @@ let scene:
     BABYLON.Scene | undefined;
 
 let currentPlanet:
-    PlanetGenerationResult | null =
+    StrategicPlanet | null =
         null;
 
 let currentProfile:
@@ -369,31 +378,86 @@ async function initialize():
         }
     );
 
+    GameplayHud.onRefit(
+        () => {
 
-        GameplayHud.onLeave(
-            () => {
+            Logger.info(
+                "Opening carrier refit."
+            );
 
-                void leaveGameplay()
-                    .catch(
-                        (
-                            error: unknown
-                        ) => {
+            const configurator =
+                GameplayRenderer.getConfigurator();
 
-                            Logger.error(
-                                "Failed to leave gameplay."
-                            );
+            if (
+                !configurator
+            ) {
 
-                            console.error(
-                                error
-                            );
+                Logger.error(
+                    "Carrier configurator unavailable."
+                );
 
-                            GameplayHud.setActionsEnabled(
-                                true
-                            );
-                        }
-                    );
+                return;
             }
-        );
+
+            CarrierRefitPanel.show(
+                configurator,
+            );
+
+        }
+    );
+
+    GameplayHud.onLeave(
+        () => {
+
+            void leaveGameplay()
+                .catch(
+                    (
+                        error: unknown
+                    ) => {
+
+                        Logger.error(
+                            "Failed to leave gameplay."
+                        );
+
+                        console.error(
+                            error
+                        );
+
+                        GameplayHud.setActionsEnabled(
+                            true
+                        );
+                    }
+                );
+        }
+    );
+
+    CarrierRefitPanel.initialize();
+
+    CarrierRefitPanel.onCommit(
+        (
+            loadout,
+        ) => {
+
+            const game =
+                planetViewState.activeGame;
+
+            if (
+                !game
+            ) {
+
+                return;
+
+            }
+
+            game.carrierLoadout =
+                loadout;
+
+            Logger.info(
+                "Carrier loadout committed.",
+            );
+
+        }
+    );
 
     planetSelectionPanelInitialized =
         true;
@@ -510,18 +574,39 @@ async function generatePlanet():
             );
         }
 
-        const planet:
-            PlanetGenerationResult =
-                await response.json();
+        //
+        // Planet + regions (APS1). The sd5 view
+        // comes from its own binary endpoint.
+        //
+        const result =
+            PlanetSummaryCodec.decode(
+                await response.arrayBuffer()
+            );
 
-        currentPlanet =
-            planet;
+        const view =
+            await loadPlanetView(
+                result.planet.id
+            );
+
+        currentPlanet = {
+            planet:
+                result.planet,
+
+            regions:
+                result.regions,
+
+            view
+        };
 
         planetViewState.activeGame =
             null;
 
         planetViewState.selectedRegion =
             null;
+
+        PlanetRenderer.setExplorationOverlay(
+            null
+        );
 
         populateRenderModes(
             planetViewState.activeGame
@@ -597,35 +682,73 @@ async function loadPlanet():
             )
         );
 
-        const response =
-            await fetch(
-                `/api/planet/${planetId}`
-            );
+        //
+        // Planet summary, sd5 view and the
+        // player's expedition load in parallel.
+        //
 
-        if (
-            !response.ok
-        ) {
+        const [
+            summary,
+            view,
+            game,
+            exploration
+        ] =
+            await Promise.all([
+                loadPlanetSummary(
+                    planetId
+                ),
 
-            throw new Error(
-                `HTTP ${response.status}`
-            );
-        }
+                loadPlanetView(
+                    planetId
+                ),
 
-        const result:
-            PlanetGenerationResult =
-                await response.json();
+                loadGame(
+                    planetId,
+                    currentProfile.id
+                ),
 
-        currentPlanet =
-            result;
+                //
+                // A failed overlay should not stop
+                // the planet loading.
+                //
+                loadExplorationOverlay(
+                    planetId,
+                    currentProfile.id
+                )
+                    .catch(
+                        (
+                            error: unknown
+                        ) => {
+
+                            Logger.error(
+                                "Failed to load exploration overlay."
+                            );
+
+                            console.error(
+                                error
+                            );
+
+                            return null;
+                        }
+                    )
+            ]);
+
+        currentPlanet = {
+            planet:
+                summary.planet,
+
+            regions:
+                summary.regions,
+
+            view
+        };
 
         planetViewState.activeGame =
-            await loadGame(
-                planetId,
-                currentProfile.id
-            );
+            game;
 
-        const game =
-            planetViewState.activeGame;
+        PlanetRenderer.setExplorationOverlay(
+            exploration
+        );
 
         if (
             game
@@ -635,35 +758,27 @@ async function loadPlanet():
                 `Loaded expedition for planet ${planetId}`
             );
 
-            const currentCell =
-                currentPlanet.mesh.cells[
-                    game.currentCellId
-                ];
-
-            if (
-                !currentCell
-            ) {
-
-                throw new Error(
-                    `Current cell '${game.currentCellId}' not found.`
-                );
-            }
+            //
+            // Approximate: nearest sd5 vertex.
+            // The authoritative sd8 region is
+            // resolved when gameplay loads the
+            // cell neighbourhood.
+            //
 
             const currentRegion =
-                currentPlanet.regions.find(
-                    (
-                        region: Region
-                    ) =>
-                        region.id ===
-                        currentCell.regionId
+                findRegionAt(
+                    currentPlanet,
+                    game.playerPosition
                 );
 
             if (
-                !currentRegion
+                currentRegion === undefined
             ) {
 
                 throw new Error(
-                    `Current region '${currentCell.regionId}' not found.`
+                    `No region found at player position ` +
+                    `(${game.playerPosition.bearing}, ` +
+                    `${game.playerPosition.elevation}).`
                 );
             }
 
@@ -706,6 +821,189 @@ async function loadPlanet():
     }
 }
 
+//
+// Planet metadata and regions, binary (APS1).
+//
+
+
+async function loadPlanetSummary(
+    planetId: string
+): Promise<PlanetSummary> {
+
+    const response =
+        await fetch(
+            `/api/planet/${planetId}`
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const buffer =
+        await response.arrayBuffer();
+
+    const summary =
+        PlanetSummaryCodec.decode(
+            buffer
+        );
+
+    Logger.debug(
+        `Loaded planet summary ${planetId}: ` +
+        `${summary.regions.length} regions, ` +
+        `${buffer.byteLength} bytes.`
+    );
+
+    return summary;
+}
+
+
+//
+// sd5 strategic geometry, binary (APV1).
+//
+
+async function loadPlanetView(
+    planetId: string
+): Promise<PlanetView> {
+
+    const response =
+        await fetch(
+            `/api/planet/${planetId}/view`
+        );
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const buffer =
+        await response.arrayBuffer();
+
+    const view =
+        PlanetViewCodec.decode(
+            planetId,
+            buffer
+        );
+
+    Logger.debug(
+        `Loaded planet view ${planetId}: ` +
+        `${view.vertexRegionIds.length} vertices, ` +
+        `${view.indices.length / 3} triangles, ` +
+        `${buffer.byteLength} bytes.`
+    );
+
+    return view;
+}
+//
+// Cartographic exploration overlay, binary
+// (AEX1). null when there is no expedition.
+//
+
+async function loadExplorationOverlay(
+    planetId: string,
+    playerId: string
+): Promise<ExplorationOverlay | null> {
+
+    const response =
+        await fetch(
+            `/api/game/${planetId}/${playerId}/exploration`
+        );
+
+    if (
+        response.status ===
+            204
+    ) {
+
+        return null;
+    }
+
+    if (
+        !response.ok
+    ) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const buffer =
+        await response.arrayBuffer();
+
+    const overlay =
+        ExplorationCodec.decode(
+            buffer
+        );
+
+    Logger.debug(
+        `Loaded exploration overlay ${planetId}: ` +
+        `${overlay.explored.length} vertices, ` +
+        `${overlay.indices.length / 3} triangles, ` +
+        `${buffer.byteLength} bytes.`
+    );
+
+    return overlay;
+}
+
+
+//
+// Reload the overlay for the active game.
+// Errors are logged, not thrown: the globe
+// still renders without it.
+//
+
+async function refreshExplorationOverlay():
+    Promise<void> {
+
+    const game =
+        planetViewState.activeGame;
+
+    if (
+        !game
+    ) {
+
+        PlanetRenderer.setExplorationOverlay(
+            null
+        );
+
+        return;
+    }
+
+    try {
+
+        PlanetRenderer.setExplorationOverlay(
+            await loadExplorationOverlay(
+                game.planetId,
+                game.playerId
+            )
+        );
+    }
+    catch (
+        error: unknown
+    ) {
+
+        Logger.error(
+            "Failed to load exploration overlay."
+        );
+
+        console.error(
+            error
+        );
+
+        PlanetRenderer.setExplorationOverlay(
+            null
+        );
+    }
+}
+
+
 async function loadCellNeighborhood(
     planetId: string,
     cellId: number
@@ -725,75 +1023,47 @@ async function loadCellNeighborhood(
         );
     }
 
-    const neighborhood =
-        await response.json() as
-            CellNeighborhood;
-
-    neighborhood.current.center =
-        new WorldPosition(
-            neighborhood.current.center.bearing,
-            neighborhood.current.center.elevation
-        );
-
-    neighborhood.adjacent =
-        neighborhood.adjacent.map(
-            (
-                cell: Cell
-            ) => ({
-
-                ...cell,
-
-                center:
-                    new WorldPosition(
-                        cell.center.bearing,
-                        cell.center.elevation
-                    )
-            })
-        );
-
-    return neighborhood;
+    return CellNeighborhoodCodec.decode(
+        await response.arrayBuffer()
+    );
 }
 
-async function persistGameplayState(
-    game: Game
+//
+// Upload position, heading and current cell
+// (GameCodec, ~90 bytes). The explored
+// bitmap is not sent: the server marks the
+// current cell itself, mirroring the
+// client's markCellExplored().
+//
+async function uploadGameState(
+    game: Game,
+    path: string
 ): Promise<void> {
 
     const response =
         await fetch(
-            `/api/game/${game.planetId}/${game.playerId}`,
+            path,
             {
                 method:
                     "PUT",
 
                 headers: {
                     "Content-Type":
-                        "application/json"
+                        GameCodec.ContentType
                 },
 
                 body:
-                    JSON.stringify({
-                        playerPosition: {
-                            bearing:
-                                game.playerPosition.bearing,
+                    GameCodec.encode({
 
-                            elevation:
-                                game.playerPosition.elevation
-                        },
-
-                        playerHeading:
-                            game.playerHeading,
-
-                        currentCellId:
-                            game.currentCellId,
+                        ...game,
 
                         exploredCells:
-                            Array.from(
-                                game.exploredCells
+                            new Uint8Array(
+                                0
                             )
                     })
             }
         );
-
 
     if (
         !response.ok
@@ -803,6 +1073,17 @@ async function persistGameplayState(
             `HTTP ${response.status}`
         );
     }
+}
+
+
+async function persistGameplayState(
+    game: Game
+): Promise<void> {
+
+    await uploadGameState(
+        game,
+        `/api/game/${game.planetId}/${game.playerId}`
+    );
 }
 
 async function saveGameplay():
@@ -887,55 +1168,10 @@ async function persistCellTransition(
     game: Game
 ): Promise<void> {
 
-    const response =
-        await fetch(
-            `/api/game/${game.planetId}/${game.playerId}/transition`,
-            {
-                method:
-                    "PUT",
-
-                headers: {
-
-                    "Content-Type":
-                        "application/json"
-                },
-
-                body:
-                    JSON.stringify({
-
-                        playerPosition: {
-
-                            bearing:
-                                game.playerPosition
-                                    .bearing,
-
-                            elevation:
-                                game.playerPosition
-                                    .elevation
-                        },
-
-                        playerHeading:
-                            game.playerHeading,
-
-                        currentCellId:
-                            game.currentCellId,
-
-                        exploredCells:
-                            Array.from(
-                                game.exploredCells
-                            )
-                    })
-            }
-        );
-
-    if (
-        !response.ok
-    ) {
-
-        throw new Error(
-            `HTTP ${response.status}`
-        );
-    }
+    await uploadGameState(
+        game,
+        `/api/game/${game.planetId}/${game.playerId}/transition`
+    );
 }
 
 async function completeCellTransition(
@@ -1244,7 +1480,8 @@ async function enterGameplay(
         carrierState,
         neighborhood.current.center,
         currentPlanet.planet.radiusKm,
-        currentRegion
+        currentRegion,
+        game
     );
 
     GameplayHud.update(
@@ -1574,6 +1811,11 @@ async function leaveGameplay():
         );
 
 
+    //
+    // Exploration changed during gameplay.
+    //
+    await refreshExplorationOverlay();
+
     rebuildScene();
 
     PlanetSelectionPanel.show();
@@ -1683,68 +1925,10 @@ async function continueExpedition():
 }
 
 
-function parseGame(
-    game: Game
-): Game {
-
-    game.playerPosition =
-        new WorldPosition(
-            game.playerPosition.bearing,
-            game.playerPosition.elevation
-        );
-
-    const exploredCells =
-        game.exploredCells as unknown;
-
-    if (
-        exploredCells instanceof
-        Uint8Array
-    ) {
-
-        return game;
-    }
-
-    if (
-        Array.isArray(
-            exploredCells
-        )
-    ) {
-
-        game.exploredCells =
-            new Uint8Array(
-                exploredCells
-            );
-
-        return game;
-    }
-
-    if (
-        typeof exploredCells ===
-            "object" &&
-        exploredCells !==
-            null
-    ) {
-
-        game.exploredCells =
-            new Uint8Array(
-                Object.values(
-                    exploredCells
-                ) as number[]
-            );
-
-        return game;
-    }
-
-    throw new Error(
-        "Invalid exploredCells representation."
-    );
-}
-
-
 async function createGame(
     planetId: string,
     playerId: string,
-    regionId: string
+    regionId: number
 ): Promise<Game> {
 
     const response =
@@ -1779,12 +1963,8 @@ async function createGame(
         );
     }
 
-    const game:
-        Game =
-            await response.json();
-
-    return parseGame(
-        game
+    return GameCodec.decode(
+        await response.arrayBuffer()
     );
 }
 
@@ -1812,12 +1992,8 @@ async function restartGame(
         );
     }
 
-    const game:
-        Game =
-            await response.json();
-
-    return parseGame(
-        game
+    return GameCodec.decode(
+        await response.arrayBuffer()
     );
 }
 */
@@ -1832,9 +2008,15 @@ async function loadGame(
             `/api/game/${planetId}/${playerId}`
         );
 
+    //
+    // 204: no expedition on this planet yet.
+    // 404 kept for older servers.
+    //
     if (
         response.status ===
-        404
+            204 ||
+        response.status ===
+            404
     ) {
 
         return null;
@@ -1849,12 +2031,8 @@ async function loadGame(
         );
     }
 
-    const game:
-        Game =
-            await response.json();
-
-    return parseGame(
-        game
+    return GameCodec.decode(
+        await response.arrayBuffer()
     );
 
 }

@@ -1,6 +1,7 @@
 import type {
     Planet,
     PlanetMesh,
+    PlanetView,
     Region
 }
 from "./index.js";
@@ -12,4 +13,7 @@ export interface PlanetGenerationResult {
     regions: Region[];
 
     mesh: PlanetMesh;
+
+    planetView:
+        PlanetView;
 }

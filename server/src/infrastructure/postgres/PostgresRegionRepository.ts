@@ -139,7 +139,7 @@ implements IRegionRepository {
 
     public async findById(
         planetId: string,
-        regionId: string
+        regionId: number
     ): Promise<Region> {
 
         const pool =

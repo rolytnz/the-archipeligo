@@ -79,7 +79,7 @@ export class RegionGenerator {
             regions.push({
 
                 id:
-                    `region-${regionId}`,
+                    regionId,
 
                 name:
                     `Region ${regionId}`,

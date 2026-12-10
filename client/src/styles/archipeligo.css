@@ -72,6 +72,20 @@
     /* borders */
 
     --border-width: 1px;
+
+    /* gameplay panel positioning */
+
+        --gameplay-panel-top: calc(
+        var(--spacing-sm) +
+        var(--square-button-size) +
+        var(--spacing-sm)
+    );
+
+    --gameplay-panel-right: calc(
+        var(--spacing-sm) +
+        var(--square-button-size) +
+        var(--spacing-sm)
+    );
 }
 
 :root[data-contrast="high"] {
@@ -246,7 +260,8 @@ button {
  */
 
 .gameplay-hud__leave-button,
-.gameplay-hud__save-button {
+.gameplay-hud__save-button,
+.gameplay-hud__refit-button {
     position: fixed;
     top: var(--spacing-sm);
     z-index: 900;
@@ -264,7 +279,8 @@ button {
 }
 
 .gameplay-hud__leave-button i,
-.gameplay-hud__save-button i {
+.gameplay-hud__save-button i,
+.gameplay-hud__refit-button i {
     position: relative;
     z-index: 2;
 }
@@ -302,17 +318,28 @@ button {
 }
 
 .gameplay-hud__leave-button:disabled,
-.gameplay-hud__save-button:disabled {
+.gameplay-hud__save-button:disabled,
+.gameplay-hud__refit-button:disabled {
     cursor: default;
     opacity: 0.5;
 }
 
+.gameplay-hud__refit-button {
+    top: calc(
+        var(--spacing-sm) +
+        var(--square-button-size) +
+        var(--spacing-sm)
+    );
+
+    right: var(--spacing-sm);
+}
 
 /*
  * Gameplay HUD.
  *
- * The compass occupies only the space between
- * the two 30px gameplay action buttons.
+ * The compass occupies the space between
+ * the left gameplay action button and
+ * the right gameplay action stack.
  */
 
 #gameplayHud {
@@ -603,8 +630,8 @@ button {
 
 #regionPanel {
     position: fixed;
-    top: var(--spacing-lg);
-    right: var(--spacing-lg);
+    top: var(--gameplay-panel-top);
+    right: var(--gameplay-panel-right);
     z-index: 800;
     display: grid;
     grid-template-rows:
@@ -813,7 +840,7 @@ button {
  * Region panel mobile layout.
  */
 
-@media (max-width: 767px), (max-height: 599px) {
+@media (max-width: 768px), (max-height: 599px) {
 
     #regionPanel {
         top: auto;
@@ -852,13 +879,13 @@ button {
 
 
 /*
- * Cartographic panel.
+ * cartographic panel.
  */
 
 #cartographicPanel {
     position: fixed;
-    top: var(--spacing-lg);
-    right: var(--spacing-lg);
+    top: var(--gameplay-panel-top);
+    right: var(--gameplay-panel-right);
     z-index: 800;
     display: grid;
     grid-template-rows:
@@ -877,7 +904,7 @@ button {
 
 
 /*
- * Cartographic panel header.
+ * cartographic panel header.
  */
 
 .cartographic-panel__header {
@@ -917,7 +944,7 @@ button {
 
 
 /*
- * Cartographic panel metrics.
+ * cartographic panel metrics.
  */
 
 .cartographic-panel__metrics {
@@ -959,7 +986,7 @@ button {
 
 
 /*
- * Cartographic panel footer.
+ * cartographic panel footer.
  */
 
 .cartographic-panel__footer {
@@ -1013,7 +1040,7 @@ button {
  * Cartographic panel mobile layout.
  */
 
-@media (max-width: 767px), (max-height: 599px) {
+@media (max-width: 768px), (max-height: 599px) {
 
     #cartographicPanel {
         top: auto;
@@ -1046,6 +1073,405 @@ button {
             (2 * var(--spacing-md))
         );
         height: 50px;
+    }
+}
+
+/*
+ * Carrier refit panel.
+ *
+ * Append to the main stylesheet (after the cartographic panel).
+ * Uses the existing theme tokens, so light/dark and data-contrast="high" apply automatically.
+ */
+
+:root {
+
+    /* 3D highlight colours on the ship, read by CarrierRefitPanel.refreshTheme() */
+
+    --refit-highlight-hover: var(--light-color);
+    --refit-highlight-selected: var(--accent-color);
+    --refit-highlight-drop-ok: var(--owned-island-color);
+    --refit-highlight-drop-bad: var(--danger-color);
+    --refit-highlight-strength: 1;
+
+    /* deck map */
+
+    --refit-open-color: var(--owned-island-color);
+    --refit-slot-height: 34px;
+    --refit-mount-height: 22px;
+}
+
+:root[data-contrast="high"] {
+    --refit-highlight-strength: 1.6;
+}
+
+#carrierRefitPanel {
+    position: fixed;
+    top: var(--gameplay-panel-top);
+    right: var(--gameplay-panel-right);
+    bottom: var(--spacing-lg);
+    z-index: 800;
+    display: grid;
+    grid-template-rows:
+        var(--panel-header-height)
+        1fr
+        var(--panel-footer-height);
+    width: 340px;
+    max-height: 720px;
+    overflow: hidden;
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--panel-radius);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+
+/*
+ * Carrier refit panel header.
+ */
+
+.carrier-refit-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding-left: var(--spacing-md);
+    background: var(--accent-bg-color);
+    color: var(--accent-text-color);
+}
+
+.carrier-refit-panel__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.carrier-refit-panel__close {
+    flex: 0 0 auto;
+    margin-right: var(--spacing-sm);
+    background: var(--danger-color);
+    color: var(--accent-text-color);
+    border-color: var(--danger-color);
+    box-shadow: none;
+}
+
+.carrier-refit-panel__close:hover {
+    background: var(--danger-color);
+    border-color: var(--outline-color);
+}
+
+
+/*
+ * Carrier refit panel body.
+ */
+
+.carrier-refit-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-height: 0;
+    padding: var(--spacing-md);
+    overflow-y: auto;
+}
+
+.carrier-refit-panel__metric {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    align-items: center;
+    min-height: var(--metric-row-height);
+}
+
+.carrier-refit-panel__metric-label {
+    color: var(--text-color);
+    font-size: 0.75rem;
+}
+
+.carrier-refit-panel__metric-value {
+    color: var(--text-strong-color);
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: right;
+}
+
+.carrier-refit-panel__section-heading {
+    margin: var(--spacing-sm) 0 0;
+    color: var(--text-soft-color);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+
+/*
+ * Deck map: top view, bow on the left.
+ * Row 1 starboard mounts, row 2 deck sections, row 3 port mounts.
+ */
+
+.carrier-refit-panel__deck-map {
+    display: grid;
+    grid-template-columns: 0.6fr repeat(5, 1fr) 0.6fr;
+    gap: var(--spacing-xs);
+}
+
+.carrier-refit-panel__slot {
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.carrier-refit-panel__slot--section {
+    height: var(--refit-slot-height);
+}
+
+.carrier-refit-panel__slot--mount {
+    height: var(--refit-mount-height);
+    color: var(--text-soft-color);
+}
+
+.carrier-refit-panel__slot--open {
+    background: var(--mark-color);
+    color: var(--text-color);
+    border-color: var(--refit-open-color);
+    border-style: dashed;
+}
+
+.carrier-refit-panel__slot:hover {
+    background: var(--mark-color);
+    border-color: var(--outline-color);
+}
+
+.carrier-refit-panel__slot[aria-pressed="true"] {
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--outline-color);
+}
+
+.carrier-refit-panel__deck-end {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-soft-color);
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+}
+
+.carrier-refit-panel__hint {
+    margin: 0;
+    color: var(--text-soft-color);
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+
+/*
+ * Options for the selected slot.
+ */
+
+.carrier-refit-panel__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.carrier-refit-panel__option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    padding: var(--spacing-sm);
+    text-align: left;
+}
+
+.carrier-refit-panel__option:hover:not(:disabled) {
+    background: var(--mark-color);
+    border-color: var(--outline-color);
+}
+
+.carrier-refit-panel__option--current {
+    border-color: var(--accent-color);
+    box-shadow: inset 3px 0 0 var(--accent-color);
+}
+
+.carrier-refit-panel__option:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.carrier-refit-panel__option-name {
+    color: var(--text-color);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.carrier-refit-panel__option-note {
+    color: var(--text-soft-color);
+    font-size: 0.7rem;
+    line-height: 1.3;
+}
+
+.carrier-refit-panel__option-note--refused {
+    color: var(--danger-color);
+}
+
+.carrier-refit-panel__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.carrier-refit-panel__message {
+    min-height: 1.2em;
+    margin: 0;
+    color: var(--danger-color);
+    font-size: 0.75rem;
+}
+
+.carrier-refit-panel__status {
+    margin: 0;
+    color: var(--text-soft-color);
+    font-size: 0.72rem;
+}
+
+.carrier-refit-panel__status--dirty {
+    color: var(--resource-color);
+    font-weight: 600;
+}
+
+
+/*
+ * Carrier refit panel footer.
+ */
+
+.carrier-refit-panel__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    padding: 0 var(--spacing-md);
+}
+
+.carrier-refit-panel__footer .iconButton:disabled,
+.carrier-refit-panel__revert-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.carrier-refit-panel__commit-button {
+    flex: 1 1 auto;
+    height: 36px;
+    background: var(--accent-color);
+    color: var(--accent-text-color);
+    border: 0;
+}
+
+.carrier-refit-panel__commit-button:hover:not(:disabled) {
+    background: var(--accent-bg-color);
+}
+
+.carrier-refit-panel__commit-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+
+/*
+ * Hover tooltip over the ship.
+ */
+
+#carrierRefitTooltip {
+    position: fixed;
+    z-index: 850;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    background: var(--subtle-color);
+    color: var(--text-color);
+    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--button-radius);
+    box-shadow: 0 2px 4px var(--shadow-color);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+
+/*
+ * Visible keyboard focus.
+ */
+
+.carrier-refit-panel__slot:focus-visible,
+.carrier-refit-panel__option:focus-visible,
+#carrierRefitPanel .iconButton:focus-visible,
+.carrier-refit-panel__revert-button:focus-visible,
+.carrier-refit-panel__commit-button:focus-visible {
+    outline: 2px solid var(--outline-color);
+    outline-offset: 2px;
+}
+
+
+/*
+ * Carrier refit panel tablet layout.
+ */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+
+    #carrierRefitPanel {
+        width: 360px;
+    }
+
+    .carrier-refit-panel__slot {
+        font-size: 0.7rem;
+    }
+}
+
+
+/*
+ * Carrier refit panel mobile layout: bottom sheet, like the region panel.
+ */
+
+@media (max-width: 768px), (max-height: 599px) {
+
+    #carrierRefitPanel {
+        top: auto;
+        right: 5%;
+        bottom: var(--spacing-sm);
+        left: 5%;
+        width: auto;
+        height: min(
+            460px,
+            calc(
+                100vh -
+                (2 * var(--spacing-sm))
+            )
+        );
+    }
+
+    .carrier-refit-panel__title {
+        font-size: 1.375rem;
+    }
+
+    .carrier-refit-panel__option-name,
+    .carrier-refit-panel__metric-label {
+        font-size: 0.875rem;
+    }
+
+    :root {
+        --refit-slot-height: 40px;
+        --refit-mount-height: 28px;
     }
 }
 

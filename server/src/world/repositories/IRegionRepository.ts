@@ -16,7 +16,7 @@ export interface IRegionRepository {
 
     findById(
         planetId: string,
-        regionId: string
+        regionId: number
     ): Promise<Region>;
 
     findByCellId(

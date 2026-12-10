@@ -21,7 +21,7 @@ export interface Cell {
      * regional information should be
      * obtained from the Region.
      */
-    regionId: string;
+    regionId: number;
 
     /**
      * Cell centre position on the planet.

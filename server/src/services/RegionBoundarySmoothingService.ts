@@ -3,29 +3,36 @@ import type {
 }
 from "@archipeligo/shared";
 
+
 import type {
     IRegionBoundarySmoothingService
 }
 from "./IRegionBoundarySmoothingService.js";
 
 
+
 interface RegionChange {
+
 
     cellId:
         number;
 
+
     regionId:
-        string;
+        number;
 }
+
 
 
 export class RegionBoundarySmoothingService
     implements IRegionBoundarySmoothingService {
 
+
     public smooth(
         mesh: PlanetMesh,
         passes: number
     ): void {
+
 
         for (
             let pass = 0;
@@ -38,13 +45,16 @@ export class RegionBoundarySmoothingService
         }
     }
 
+
     private smoothPass(
         mesh: PlanetMesh
     ): void {
 
+
         const changes:
             RegionChange[] =
             [];
+
 
         for (
             let cellId = 0;
@@ -57,20 +67,24 @@ export class RegionBoundarySmoothingService
                     cellId
                 ];
 
+
             if (
                 !cell
             ) {
                 continue;
             }
 
+
             const neighborRegions =
                 new Map<
-                    string,
+                    number,
                     number
                 >();
 
+
             const offset =
                 cellId * 6;
+
 
             for (
                 let index = 0;
@@ -82,22 +96,26 @@ export class RegionBoundarySmoothingService
                         offset + index
                     ] ?? -1;
 
+
                 if (
                     neighborCellId < 0
                 ) {
                     continue;
                 }
 
+
                 const neighbor =
                     mesh.cells[
                         neighborCellId
                     ];
+
 
                 if (
                     !neighbor
                 ) {
                     continue;
                 }
+
 
                 neighborRegions.set(
                     neighbor.regionId,
@@ -109,11 +127,14 @@ export class RegionBoundarySmoothingService
                 );
             }
 
+
             let strongestRegionId =
                 cell.regionId;
 
+
             let strongestCount =
                 0;
+
 
             for (
                 const [
@@ -129,6 +150,7 @@ export class RegionBoundarySmoothingService
                     continue;
                 }
 
+
                 if (
                     count >
                     strongestCount
@@ -136,10 +158,12 @@ export class RegionBoundarySmoothingService
                     strongestRegionId =
                         regionId;
 
+
                     strongestCount =
                         count;
                 }
             }
+
 
             //
             // Only remove very strong one-cell
@@ -151,12 +175,14 @@ export class RegionBoundarySmoothingService
                 continue;
             }
 
+
             changes.push({
                 cellId,
                 regionId:
                     strongestRegionId
             });
         }
+
 
         //
         // Apply changes after analysing the
@@ -172,11 +198,13 @@ export class RegionBoundarySmoothingService
                     change.cellId
                 ];
 
+
             if (
                 !cell
             ) {
                 continue;
             }
+
 
             cell.regionId =
                 change.regionId;

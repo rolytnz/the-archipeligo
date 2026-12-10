@@ -1,3 +1,4 @@
+export * from "./codecs/index.js";
 export * from "./config/index.js";
 export * from "./math/index.js";
 export * from "./models/index.js";
