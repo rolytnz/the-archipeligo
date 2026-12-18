@@ -1,6 +1,7 @@
 export * from "./ICellRepository.js";
 export * from "./IGameCellRepository.js";
 export * from "./IGameRepository.js";
+export * from "./IIslandRepository.js";
 export * from "./IPlanetMeshRepository.js";
 export * from "./IPlanetRepository.js";
 export * from "./IPlanetViewRepository.js";

@@ -335,7 +335,9 @@ export class CellNeighborhoodCodec {
                             8,
                             true
                         )
-                    )
+                    ),
+                    seeded:
+                        false
             };
 
             this.validate(

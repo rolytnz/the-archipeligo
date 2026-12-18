@@ -17,9 +17,26 @@ export interface Island {
     id: string;
 
     /**
-     * Display name.
+     * Current displayed island name.
+     * Initially generated from seedname
+     * and geocode.
+     * Can be changed by the island owner.
      */
     name: string;
+
+    /**
+     * Original deterministic island name.
+     * Generated from the island seed.
+     * Never changes.
+     */
+    seedname: string;
+
+    /**
+     * Five-character Base36 geographical
+     * code derived from island location.
+     * Never changes.
+     */
+    geocode: string;
 
     /**
      * Deterministic generation seed.
@@ -35,6 +52,18 @@ export interface Island {
      * Cell containing this island.
      */
     cellId: number;
+
+    /**
+     * Approximate island radius
+     * in world units (metres).
+     */
+    radius: number;
+
+    /**
+     * Version of the procedural
+     * island generation algorithm.
+     */
+    generationVersion: number;
 
     /**
      * Features associated with this island.

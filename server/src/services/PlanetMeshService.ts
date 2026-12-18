@@ -113,7 +113,10 @@ export class PlanetMeshService {
                 center,
 
                 regionId:
-                    region.id
+                    region.id,
+
+                seeded:
+                    false
             });
         }
 

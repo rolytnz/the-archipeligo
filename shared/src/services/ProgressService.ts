@@ -1,7 +1,7 @@
 import {
     OperationProgress
 }
-from "../models/OperationProgress.js";
+from "../models/index.js";
 
 export class ProgressService {
 

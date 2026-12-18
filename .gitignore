@@ -18,3 +18,7 @@ server/.env
 
 #archive - old code modules that have been depreciated or superceded stored here for reference.
 /_archive/
+
+#debug tools for copilot usage
+/Archipeligo_FullCode.txt
+/code-dump.ps1

@@ -1,6 +1,7 @@
 export * from "./PostgresCellRepository.js";
 export * from "./PostgresGameCellRepository.js";
 export * from "./PostgresGameRepository.js";
+export * from "./PostgresIslandRepository.js";
 export * from "./PostgresPlanetMeshRepository.js";
 export * from "./PostgresPlanetRepository.js";
 export * from "./PostgresPlanetViewRepository.js";

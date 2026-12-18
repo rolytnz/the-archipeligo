@@ -31,6 +31,7 @@ import {
 from "@/infrastructure/index.js";
 
 import {
+    CellIslandSeedingService,
     ExplorationOverlayService,
     PlanetGenerationWorkerService
 }
@@ -1306,6 +1307,47 @@ async function persistPlayerState(
             await gameRepository.saveTransition(
                 game
             );
+
+
+            //
+            // Phase 9: Seed islands after a
+            // successful cell transition.
+            //
+            // Generation is independent of
+            // planet generation and movement
+            // persistence.
+            //
+            try {
+
+                const islandSeedingService =
+                    new CellIslandSeedingService();
+
+
+                await islandSeedingService.seedNeighborhood(
+                    planetId,
+                    game.currentCellId
+                );
+            }
+            catch (
+                error
+            ) {
+
+                //
+                // Movement has already been
+                // persisted. Island generation
+                // failure must not invalidate
+                // the player's movement.
+                //
+                Logger.info(
+                    `Island seeding failed for ` +
+                    `planet ${planetId}, ` +
+                    `cell ${game.currentCellId}.`
+                );
+
+                Logger.debug(
+                    error
+                );
+            }
         }
         else {
 

@@ -1,12 +1,12 @@
 import {
     Logger
 }
-from "../logging/Logger.js";
+from "../logging/index.js";
 
 import type {
     ProgressState
 }
-from "../types/ProgressState.js";
+from "../types/index.js";
 
 export class OperationProgress {
 

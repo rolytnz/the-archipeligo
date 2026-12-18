@@ -269,6 +269,7 @@ implements ICellRepository {
                 select
                     id,
                     region_id,
+                    seeded,
                     bearing,
                     elevation
                 from cell
@@ -370,6 +371,7 @@ implements ICellRepository {
                 select
                     c.id,
                     c.region_id,
+                    c.seeded,
                     c.bearing,
                     c.elevation,
                     c.id = $2 as is_current
@@ -544,7 +546,10 @@ implements ICellRepository {
                     row.bearing,
 
                     row.elevation
-                )
+                ),
+                
+             seeded:
+                row.seeded
         };
     }
 }

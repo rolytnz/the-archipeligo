@@ -27,6 +27,13 @@ export interface Cell {
      * Cell centre position on the planet.
      */
     center: WorldPosition;
+
+    /**
+     * Indicates whether procedural
+     * generation has completed
+     * for this cell.
+     */
+    seeded: boolean;
 }
 
 

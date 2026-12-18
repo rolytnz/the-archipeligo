@@ -1,7 +1,7 @@
 import type {
     WorldPosition
 }
-from "@archipeligo/shared";
+from "../models/index.js";
 
 export type CarrierLocation =
     "bow" |

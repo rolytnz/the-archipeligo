@@ -9,11 +9,6 @@ import {
 
     type CarrierLoadout,
 
-}
-from "../types/CarrierLoadout.js";
-
-import {
-
     largeEquipmentToId,
     smallEquipmentToId,
 
@@ -21,7 +16,7 @@ import {
     idToSmallEquipment,
 
 }
-from "../types/CarrierEquipment.js";
+from "../types/index.js";
 
 export class CarrierLoadoutCodec {
 

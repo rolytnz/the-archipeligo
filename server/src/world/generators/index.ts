@@ -1,5 +1,7 @@
-//
 export * from "./ClimateStage.js";
+export * from "./CrossCellIslandGenerator.js";
+export * from "./IslandGenerator.js";
+export * from "./IslandNameGenerator.js";
 export * from "./IslandStage.js";
 export * from "./PlanetGenerator.js";
 export * from "./RegionGenerator.js";

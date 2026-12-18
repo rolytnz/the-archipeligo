@@ -5,8 +5,9 @@ export type * from "./IRegionMergeService.js";
 export type * from "./IRegionMeshMappingService.js";
 export type * from "./IRegionNamingService.js";
 
-export * from "./ISeedService.js";
+export * from "./CellIslandSeedingService.js";
 export * from "./ExplorationOverlayService.js";
+export * from "./ISeedService.js";
 export * from "./PlanetMeshService.js";
 export * from "./PlanetGenerationWorkerService.js";
 export * from "./RegionMeshMappingService.js";
